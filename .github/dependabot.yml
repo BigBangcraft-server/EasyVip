@@ -1,6 +1,17 @@
 version: 2
+# Public Maven hosts required by this Gradle build. No credentials needed.
+registries:
+  fabric:
+    type: maven-repository
+    url: https://maven.fabricmc.net/
+  cursemaven:
+    type: maven-repository
+    url: https://www.cursemaven.com
 updates:
   - package-ecosystem: gradle
+    registries:
+      - fabric
+      - cursemaven
     directory: /
     schedule:
       interval: weekly
