@@ -2,7 +2,7 @@
 
 easyVip é um mod server-side para Minecraft 1.21.1 que implementa um sistema completo de VIPs, chaves e recompensas para servidores.
 
-O projeto é escrito em Java e está estruturado para NeoForge primeiro, com um módulo Fabric placeholder já criado para evolução futura.
+O mesmo núcleo suporta Forge, NeoForge e Fabric. Cada carregador tem um JAR próprio.
 
 ## Visão geral
 
@@ -16,20 +16,11 @@ O projeto é escrito em Java e está estruturado para NeoForge primeiro, com um 
 - Comando `/easyvip` para jogadores e administradores
 - Evento físico para usar chaves em item configurado com `CUSTOM_DATA` e marcador do mod
 
-## Status atual
-
-- Fase 1: build e estrutura concluídas
-- Fase 2: configuração e parser TOML concluídos
-- Fase 3: modelos de domínio e serviços concluídos
-- Fase 4: bridge de plataforma e comandos concluídos
-- NeoForge: implementado e compilando
-- Fabric: placeholder
-
 ## Requisitos
 
 - Java 21
 - Minecraft 1.21.1
-- NeoForge 21.1.226
+- Um carregador compatível com Minecraft 1.21.1: Forge 52.1.20, NeoForge 21.1.226 ou Fabric Loader 0.16.14 com Fabric API 0.116.11
 - Gradle via wrapper do projeto
 
 ## Estrutura do projeto
@@ -37,8 +28,9 @@ O projeto é escrito em Java e está estruturado para NeoForge primeiro, com um 
 ```text
 EasyVip/
 ├── common/      lógica compartilhada
-├── neoforge/    loader principal e integração NeoForge
-├── fabric/      placeholder para futuro suporte
+├── neoforge/    integração NeoForge
+├── forge/       integração Forge
+├── fabric/      integração Fabric
 ├── docs/        handoff e documentação interna
 └── build.gradle
 ```
@@ -51,17 +43,7 @@ Compilar o projeto completo:
 ./gradlew build
 ```
 
-Compilar apenas o módulo NeoForge:
-
-```bash
-./gradlew :neoforge:build
-```
-
-Compilar só o Java do módulo NeoForge:
-
-```bash
-./gradlew :neoforge:compileJava
-```
+O build gera `easyvip-forge-*.jar`, `easyvip-neoforge-*.jar` e `easyvip-fabric-*.jar` em `build/libs` do respectivo módulo. Instale o JAR que corresponde ao carregador do servidor.
 
 ## Como funciona
 
@@ -78,6 +60,7 @@ Compilar só o Java do módulo NeoForge:
 
 ## WebStore
 
+- [Compra no jogo, configuração e LuckPerms](docs/IN_GAME_SHOP.md)
 - [Documentação técnica do fulfillment](docs/integrations/webstore-fulfillment.md)
 - [Runbook operacional do fulfillment](docs/operations/webstore-fulfillment-runbook.md)
 - [Padrão multi-servidor](docs/integrations/multi-server-webstore.md)
@@ -694,7 +677,6 @@ Se nenhuma bridge estiver ativa, o mod usa permissão OP do servidor.
 
 ## Limitações atuais
 
-- Fabric ainda não foi implementado de verdade
 - `custom_event_hook` ainda não dispara evento NeoForge específico
 - Economia (`EconomyBridge`) ainda é só interface
 
@@ -707,7 +689,7 @@ Se nenhuma bridge estiver ativa, o mod usa permissão OP do servidor.
 
 ### Pontos de entrada
 
-- `NeoForgeEasyVipMod`
+- `NeoForgeEasyVipMod`, `ForgeEasyVipMod` e `EasyVipFabric`
 - `EasyVipCommands`
 - `EasyVipConfig`
 - `PersistenceManager`
@@ -719,3 +701,8 @@ Se nenhuma bridge estiver ativa, o mod usa permissão OP do servidor.
 ## Licença
 
 All Rights Reserved.
+
+
+## Compras pelo jogo
+
+`/easyvip` oferece VIPs e pacotes pelo Checkout Pro da BigBangCraft Store, com código pessoal enviado por e-mail e acessível em `/easyvip compras`. Requer SQL, sessão autenticada e liberação por servidor/produto; desabilitado por padrão. Ver [configuração e recuperação](docs/IN_GAME_SHOP.md).

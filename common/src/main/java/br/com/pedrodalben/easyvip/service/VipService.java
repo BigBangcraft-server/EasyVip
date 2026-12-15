@@ -3,6 +3,9 @@ package br.com.pedrodalben.easyvip.service;
 import br.com.pedrodalben.easyvip.action.ActionContext;
 import br.com.pedrodalben.easyvip.action.ActionExecutor;
 import br.com.pedrodalben.easyvip.config.EasyVipConfig;
+import br.com.pedrodalben.easyvip.persistence.SqlDatabaseManager;
+import br.com.pedrodalben.easyvip.platform.LuckPermsWrapper;
+import br.com.pedrodalben.easyvip.platform.PermissionBridge;
 import br.com.pedrodalben.easyvip.model.*;
 import br.com.pedrodalben.easyvip.persistence.PersistenceManager;
 import br.com.pedrodalben.easyvip.util.DurationParser;
@@ -50,6 +53,11 @@ public final class VipService {
     }
 
     private static boolean addVip(MinecraftServer server, UUID uuid, String knownPlayerName, String tierId,
+                                  String durationStr, String operator, boolean activateWhileOffline) {
+        return SqlDatabaseManager.withVipWriteLock(() -> addVipLocked(server, uuid, knownPlayerName, tierId, durationStr, operator, activateWhileOffline));
+    }
+
+    private static boolean addVipLocked(MinecraftServer server, UUID uuid, String knownPlayerName, String tierId,
                                   String durationStr, String operator, boolean activateWhileOffline) {
         EasyVipConfig.VipTierDefinition tierDef = EasyVipConfig.tiers.list.get(tierId);
         if (tierDef == null) {
@@ -189,22 +197,41 @@ public final class VipService {
         }
     }
 
-    private static void executeVipActivationFlow(MinecraftServer server, UUID uuid, ServerPlayer player, String playerName,
+    public static boolean runPaidActivation(ServerPlayer player, EasyVipConfig.VipTierDefinition tier,
+                                            long duration, long activatedAt, long expiresAt) {
+        var server = player.getServer();
+        UUID uuid = player.getUUID();
+        String name = player.getGameProfile().getName();
+        Map<String, String> context = new HashMap<>();
+        context.put("tier_id", tier.id);
+        context.put("tier_display", tier.displayName);
+        context.put("duration", DurationParser.formatDuration(duration));
+        context.put("player", name);
+        context.put("player_uuid", uuid.toString());
+        enrichVipContext(context, uuid, name, tier, duration, activatedAt, expiresAt);
+        boolean success = executeVipActivationFlow(server, uuid, player, name, tier, context,
+                "paid_vip_activate", tier.messages.activated);
+        if (success) broadcastVipActivation(server, name, tier.displayName);
+        return success;
+    }
+
+    private static boolean executeVipActivationFlow(MinecraftServer server, UUID uuid, ServerPlayer player, String playerName,
                                                  EasyVipConfig.VipTierDefinition tierDef, Map<String, String> ctx,
                                                  String source, String messageTemplate) {
         if (tierDef == null) {
-            return;
+            return false;
         }
+        boolean delivered = true;
 
         if (tierDef.actionsOnActivate != null && !tierDef.actionsOnActivate.isEmpty()) {
-            executeTierActions(server, uuid, playerName, player, tierDef.actionsOnActivate, ctx, source + "_legacy");
+            delivered &= executeTierActions(server, uuid, playerName, player, tierDef.actionsOnActivate, ctx, source + "_legacy");
         }
 
         if (tierDef.commands != null && tierDef.commands.activate != null && !tierDef.commands.activate.isEmpty()) {
-            executeServerCommandList(server, uuid, player, playerName, tierDef.commands.activate, ctx, source + "_commands");
+            delivered &= executeServerCommandList(server, uuid, player, playerName, tierDef.commands.activate, ctx, source + "_commands");
         }
 
-        if (player != null && messageTemplate != null && !messageTemplate.isEmpty()) {
+        if (delivered && player != null && messageTemplate != null && !messageTemplate.isEmpty()) {
             player.sendSystemMessage(Component.literal(
                     ActionExecutor.resolvePlaceholders(EasyVipConfig.messages.prefix + messageTemplate, ctx)
             ));
@@ -213,6 +240,7 @@ public final class VipService {
         if (player != null) {
             executeActivationItems(server, player, tierDef, ctx, source);
         }
+        return delivered;
     }
 
     private static void executeVipExpireFlow(MinecraftServer server, UUID uuid, ServerPlayer player, String playerName,
@@ -263,6 +291,7 @@ public final class VipService {
             }
 
             player.getInventory().add(stack);
+            if (!stack.isEmpty()) player.drop(stack, false, true);
 
             if (chance < 100.0d && server.getPlayerList() != null) {
                 Map<String, String> luckyCtx = new HashMap<>(ctx);
@@ -346,11 +375,12 @@ public final class VipService {
         return ResourceLocation.tryParse(normalized);
     }
 
-    private static void executeServerCommandList(MinecraftServer server, UUID uuid, ServerPlayer player, String playerName,
+    private static boolean executeServerCommandList(MinecraftServer server, UUID uuid, ServerPlayer player, String playerName,
                                                  List<String> commands, Map<String, String> ctx, String source) {
         if (server == null || commands == null || commands.isEmpty()) {
-            return;
+            return commands == null || commands.isEmpty();
         }
+        boolean success = true;
 
         Map<String, String> scriptContext = new HashMap<>(ctx);
         for (String command : commands) {
@@ -370,8 +400,9 @@ public final class VipService {
             Map<String, Object> action = new LinkedHashMap<>();
             action.put("type", "run_server_command");
             action.put("command", ActionExecutor.resolvePlaceholders(command, scriptContext));
-            executeTierActions(server, uuid, playerName, player, List.of(action), scriptContext, source);
+            success &= executeTierActions(server, uuid, playerName, player, List.of(action), scriptContext, source);
         }
+        return success;
     }
 
     private static String formatChance(double chance) {
@@ -426,6 +457,10 @@ public final class VipService {
     }
 
     public static boolean removeVip(MinecraftServer server, UUID uuid, String tierId, String operator) {
+        return SqlDatabaseManager.withVipWriteLock(() -> removeVipLocked(server, uuid, tierId, operator));
+    }
+
+    private static boolean removeVipLocked(MinecraftServer server, UUID uuid, String tierId, String operator) {
         PlayerVipRegistry registry = PersistenceManager.getPlayerVips(uuid);
         if (registry == null) {
             return false;
@@ -463,6 +498,7 @@ public final class VipService {
         }
 
         registry.setPlayerName(resolvePlayerName(server, uuid));
+        syncVipGroups(uuid, registry, Set.of(tierId));
         evaluateActiveVip(server, uuid, registry);
         PersistenceManager.updatePlayerVips(uuid, registry);
 
@@ -473,6 +509,10 @@ public final class VipService {
     }
 
     public static boolean setActiveVip(MinecraftServer server, UUID uuid, String tierId, String operator) {
+        return SqlDatabaseManager.withVipWriteLock(() -> setActiveVipLocked(server, uuid, tierId, operator));
+    }
+
+    private static boolean setActiveVipLocked(MinecraftServer server, UUID uuid, String tierId, String operator) {
         if (!EasyVipConfig.common.allowPlayerActiveSelection) {
             return false;
         }
@@ -569,6 +609,8 @@ public final class VipService {
             }
         }
 
+        syncVipGroups(uuid, registry, Set.of());
+
         // Apply active/inactive flag updates
         if (currentActive != targetActive) {
             if (currentActive != null) {
@@ -632,6 +674,10 @@ public final class VipService {
     }
 
     private static int expireDueVipsForPlayer(MinecraftServer server, UUID uuid, String playerName, ServerPlayer player) {
+        return SqlDatabaseManager.withVipWriteLock(() -> expireDueVipsForPlayerLocked(server, uuid, playerName, player));
+    }
+
+    private static int expireDueVipsForPlayerLocked(MinecraftServer server, UUID uuid, String playerName, ServerPlayer player) {
         PlayerVipRegistry registry = PersistenceManager.getPlayerVips(uuid);
         if (registry == null || registry.getVips().isEmpty()) {
             return 0;
@@ -641,6 +687,7 @@ public final class VipService {
 
         boolean changed = false;
         int expiredCount = 0;
+        Set<String> expired = new HashSet<>();
         Iterator<Map.Entry<String, PlayerVipRecord>> it = registry.getVips().entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<String, PlayerVipRecord> entry = it.next();
@@ -649,6 +696,7 @@ public final class VipService {
                 it.remove();
                 changed = true;
                 expiredCount++;
+                expired.add(record.getTierId());
 
                 EasyVipConfig.VipTierDefinition tierDef = EasyVipConfig.tiers.list.get(record.getTierId());
                 Map<String, String> ctx = new HashMap<>();
@@ -671,6 +719,7 @@ public final class VipService {
         }
 
         if (changed) {
+            syncVipGroups(uuid, registry, expired);
             evaluateActiveVip(server, uuid, registry);
             PersistenceManager.updatePlayerVips(uuid, registry);
         }
@@ -683,15 +732,19 @@ public final class VipService {
     }
 
     public static void handlePlayerJoin(ServerPlayer player) {
-        UUID uuid = player.getUUID();
-        PlayerVipRegistry registry = PersistenceManager.getPlayerVips(uuid);
-        if (registry == null) {
-            return;
-        }
+        SqlDatabaseManager.withVipWriteLock(() -> {
+            reconcilePlayerVips(player);
+            return null;
+        });
+    }
 
+    private static void reconcilePlayerVips(ServerPlayer player) {
+        UUID uuid = player.getUUID();
         MinecraftServer server = player.getServer();
-        registry.setPlayerName(player.getGameProfile().getName());
         expireDueVipsForPlayer(server, uuid);
+        PlayerVipRegistry registry = PersistenceManager.getPlayerVips(uuid);
+        if (registry == null) return;
+        registry.setPlayerName(player.getGameProfile().getName());
 
         for (PlayerVipRecord record : registry.getVips().values()) {
             if (record.isPendingActivateActions()) {
@@ -746,23 +799,40 @@ public final class VipService {
         }
     }
 
+    private static void syncVipGroups(UUID uuid, PlayerVipRegistry registry, Set<String> removedTiers) {
+        if (!EasyVipConfig.integrations.luckpermsEnabled || !PermissionBridge.isLuckPermsPresent()) return;
+        var active = new HashSet<String>();
+        var removed = new HashSet<String>();
+        for (var record : registry.getVips().values()) {
+            String group = luckPermsGroup(record.getTierId());
+            if (group.isBlank()) continue;
+            if (record.isExpired()) removed.add(group);
+            else active.add(group);
+        }
+        for (String tier : removedTiers) {
+            String group = luckPermsGroup(tier);
+            if (!group.isBlank()) removed.add(group);
+        }
+        removed.removeAll(active);
+        LuckPermsWrapper.syncVipGroups(uuid, active, removed);
+    }
+
+    private static String luckPermsGroup(String tierId) {
+        var tier = EasyVipConfig.tiers.list.get(tierId);
+        return tier != null && tier.luckpermsGroup != null ? tier.luckpermsGroup : tierId;
+    }
+
     private static void executeSetActiveActions(MinecraftServer server, UUID uuid, ServerPlayer player, EasyVipConfig.VipTierDefinition tierDef, Map<String, String> ctx, String source) {
         if (tierDef == null) return;
         List<Map<String, Object>> actions = new ArrayList<>();
         if (tierDef.actionsOnSetActive != null) {
             actions.addAll(tierDef.actionsOnSetActive);
         }
-        if (EasyVipConfig.integrations.ftbRanksEnabled) {
+        if (EasyVipConfig.integrations.ftbRanksEnabled && PermissionBridge.isFtbRanksPresent()) {
             Map<String, Object> ftbAction = new HashMap<>();
             ftbAction.put("type", "add_ftb_rank");
             ftbAction.put("rank", tierDef.id);
             actions.add(ftbAction);
-        }
-        if (EasyVipConfig.integrations.luckpermsEnabled) {
-            Map<String, Object> lpAction = new HashMap<>();
-            lpAction.put("type", "add_luckperms_group");
-            lpAction.put("group", tierDef.id);
-            actions.add(lpAction);
         }
         executeTierActions(server, uuid, ctx.getOrDefault("player", resolvePlayerName(server, uuid)), player, actions, ctx, source);
     }
@@ -772,17 +842,11 @@ public final class VipService {
         if (tierDef != null && tierDef.actionsOnUnsetActive != null) {
             actions.addAll(tierDef.actionsOnUnsetActive);
         }
-        if (EasyVipConfig.integrations.ftbRanksEnabled) {
+        if (EasyVipConfig.integrations.ftbRanksEnabled && PermissionBridge.isFtbRanksPresent()) {
             Map<String, Object> ftbAction = new HashMap<>();
             ftbAction.put("type", "remove_ftb_rank");
             ftbAction.put("rank", tierId);
             actions.add(ftbAction);
-        }
-        if (EasyVipConfig.integrations.luckpermsEnabled) {
-            Map<String, Object> lpAction = new HashMap<>();
-            lpAction.put("type", "remove_luckperms_group");
-            lpAction.put("group", tierId);
-            actions.add(lpAction);
         }
         executeTierActions(server, uuid, ctx.getOrDefault("player", resolvePlayerName(server, uuid)), player, actions, ctx, source);
     }

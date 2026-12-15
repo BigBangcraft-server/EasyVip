@@ -9,6 +9,10 @@ import net.luckperms.api.node.types.PermissionNode;
 import net.luckperms.api.node.types.InheritanceNode;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
 public final class LuckPermsWrapper {
 
     private LuckPermsWrapper() {
@@ -60,6 +64,33 @@ public final class LuckPermsWrapper {
             }
         } catch (Throwable t) {
             // Safe fallback
+        }
+    }
+
+    public static void syncVipGroups(UUID uuid, Set<String> active, Set<String> removed) {
+        if (active.isEmpty() && removed.isEmpty()) return;
+        try {
+            var manager = LuckPermsProvider.get().getUserManager();
+            Consumer<User> sync = user -> {
+                for (String group : removed) user.data().remove(InheritanceNode.builder(group).build());
+                for (String group : active) user.data().add(InheritanceNode.builder(group).build());
+            };
+            User user = manager.getUser(uuid);
+            if (user == null) {
+                manager.modifyUser(uuid, sync).exceptionally(error -> {
+                    System.err.println("[EasyVip] LuckPerms group sync failed for " + uuid);
+                    return null;
+                });
+            } else {
+                var before = Set.copyOf(user.data().toCollection());
+                sync.accept(user);
+                if (!before.equals(Set.copyOf(user.data().toCollection()))) manager.saveUser(user).exceptionally(error -> {
+                    System.err.println("[EasyVip] LuckPerms group save failed for " + uuid);
+                    return null;
+                });
+            }
+        } catch (IllegalStateException error) {
+            System.err.println("[EasyVip] LuckPerms provider is not available");
         }
     }
 

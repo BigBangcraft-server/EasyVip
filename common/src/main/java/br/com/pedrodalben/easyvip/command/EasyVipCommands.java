@@ -42,7 +42,16 @@ public final class EasyVipCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("easyvip")
                 .requires(src -> hasPermission(src, "easyvip.use"))
-                .executes(EasyVipCommands::executeHelp);
+                .executes(ctx -> EasyVipConfig.webstore.shopEnabled && ctx.getSource().getEntity() instanceof ServerPlayer player ? ShopCommands.execute(player) : executeHelp(ctx));
+
+        root.then(Commands.argument("shop_action", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        EasyVipConfig.webstore.shopCommandNames(), builder))
+                .executes(ctx -> ShopCommands.execute(ctx.getSource().getPlayerOrException(),
+                        StringArgumentType.getString(ctx, "shop_action")))
+                .then(Commands.argument("value", StringArgumentType.greedyString())
+                        .executes(ctx -> ShopCommands.execute(ctx.getSource().getPlayerOrException(),
+                                StringArgumentType.getString(ctx, "shop_action"), StringArgumentType.getString(ctx, "value")))));
 
         // /easyvip reload
         root.then(Commands.literal("reload")
@@ -355,6 +364,11 @@ public final class EasyVipCommands {
         src.sendSuccess(() -> Component.literal("§7- §f/easyvip variant pending [player] §8- §7" + EasyVipConfig.localized("view pending variants", "ver variantes pendentes")), false);
         src.sendSuccess(() -> Component.literal("§7- §f/easyvip time [player] §8- §7" + EasyVipConfig.localized("alias for info", "alias de info")), false);
 
+        for (String action : List.of("comprar", "email", "confirmar", "compras", "codigo", "ativar", "voltar")) {
+            src.sendSuccess(() -> Component.literal(br.com.pedrodalben.easyvip.webstore.ShopMessages.message(
+                    "help." + action, "command", EasyVipConfig.webstore.shopCommand(action))), false);
+        }
+
         if (hasPermission(src, "easyvip.admin")) {
             src.sendSuccess(() -> Component.literal("§7- §f/easyvip admin ... §8- §7" + EasyVipConfig.localized("administrative commands", "comandos administrativos")), false);
             src.sendSuccess(() -> Component.literal("§7- §f/easyvip admin webstore status §8- §7" + EasyVipConfig.localized("fulfillment state", "estado do fulfillment")), false);
@@ -471,10 +485,9 @@ public final class EasyVipCommands {
         }
 
         String key = StringArgumentType.getString(ctx, "key");
-        KeyService.RedeemResult result = KeyService.redeemKey(player, key, false);
-
-        sendRedeemFeedback(player, result, key);
-        return result == KeyService.RedeemResult.SUCCESS ? 1 : 0;
+        KeyService.redeemKeyAsync(player, key, false).whenComplete((result, error) -> src.getServer().execute(() ->
+                sendRedeemFeedback(player, error == null ? result : KeyService.RedeemResult.ERROR, key)));
+        return 1;
     }
 
     private static int executeConfirmKey(CommandContext<CommandSourceStack> ctx) {
@@ -484,9 +497,9 @@ public final class EasyVipCommands {
             return 0;
         }
 
-        KeyService.RedeemResult result = KeyService.confirmPending(player);
-        sendRedeemFeedback(player, result, "");
-        return result == KeyService.RedeemResult.SUCCESS ? 1 : 0;
+        KeyService.confirmPendingAsync(player).whenComplete((result, error) -> src.getServer().execute(() ->
+                sendRedeemFeedback(player, error == null ? result : KeyService.RedeemResult.ERROR, "")));
+        return 1;
     }
 
     private static void sendRedeemFeedback(ServerPlayer player, KeyService.RedeemResult result, String key) {
@@ -1446,6 +1459,7 @@ public final class EasyVipCommands {
                 ExpirationService.reload(server);
                 java.nio.file.Path configDir = server.getServerDirectory().resolve("config").resolve("easyvip");
                 WebStoreFulfillmentService.reload(configDir);
+                br.com.pedrodalben.easyvip.webstore.ShopService.reload();
             }
             src.sendSuccess(() -> Component.literal(
                     ActionExecutor.resolvePlaceholders(EasyVipConfig.messages.prefix + EasyVipConfig.messages.reloadSuccess, new HashMap<>())
@@ -1481,6 +1495,10 @@ public final class EasyVipCommands {
         if (!(src.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
             src.sendFailure(Component.literal(EasyVipConfig.messages.playerOnly));
             return 0;
+        }
+
+        if ("allthemons".equals(EasyVipConfig.fulfillment.serverId)) {
+            return ShopCommands.execute(player, "vincular");
         }
 
         if (!WebStoreSyncService.isEnabled()) {

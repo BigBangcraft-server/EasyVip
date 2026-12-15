@@ -3,6 +3,10 @@ package br.com.pedrodalben.easyvip.webstore;
 public final class FulfillmentProductConfig {
 
     public String sku;
+    public boolean shopEnabled = false;
+    public String shopIcon = "minecraft:paper";
+    public java.util.List<String> shopLore = java.util.List.of();
+    public boolean autoActivate = false;
     public String type;
     public String kind;
     public String tierId;

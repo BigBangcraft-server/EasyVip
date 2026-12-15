@@ -66,13 +66,6 @@ jobs:
           retry-attempts: 3
           fail-mode: fail
 
-      - name: Renomear JAR Fabric
-        run: |
-          shopt -s extglob
-          for f in fabric/build/libs/!(*-@(dev|sources|javadoc)).jar; do
-            cp "$f" "${f%.jar}-fabric.jar"
-          done
-
       - name: Publicar Fabric
         uses: Kira-NT/mc-publish@v3
         with:
@@ -101,3 +94,32 @@ jobs:
 
           retry-attempts: 3
           fail-mode: skip
+
+      - name: Publicar Forge
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: forge/build/libs/!(*-@(dev|sources|javadoc)).jar
+
+          name: "${{ github.event.repository.name }} ${{ github.ref_name }}"
+          version: "${{ github.ref_name }}"
+
+          changelog-file: RELEASE_NOTES.md
+
+          loaders: forge
+          game-versions: "1.21.1"
+          game-version-filter: none
+          java: "21"
+
+          environment: server
+
+          modrinth-id: gjMD4spb
+          modrinth-token: "${{ secrets.MODRINTH_TOKEN }}"
+
+          curseforge-id: "1638114"
+          curseforge-token: "${{ secrets.CURSEFORGE_TOKEN }}"
+
+          github-tag: "${{ github.ref_name }}"
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+          retry-attempts: 3
+          fail-mode: fail

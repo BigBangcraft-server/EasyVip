@@ -39,6 +39,12 @@ public final class PersistenceManager {
     private PersistenceManager() {
     }
 
+    public static <T> java.util.concurrent.CompletableFuture<T> executeAsync(java.util.function.Supplier<T> operation) {
+        return java.util.concurrent.CompletableFuture.supplyAsync(operation, EXECUTOR);
+    }
+
+    public static boolean isSqlMode() { return sqlMode; }
+
     public static void initialize(Path dir) {
         dataDir = dir.resolve("data");
 

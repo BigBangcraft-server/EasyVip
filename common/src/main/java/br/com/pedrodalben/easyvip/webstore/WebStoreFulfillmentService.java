@@ -166,11 +166,11 @@ public final class WebStoreFulfillmentService {
         runCycle();
     }
 
-    private static boolean isConfigured() {
+    static boolean isConfigured() {
         FulfillmentConfig cfg = EasyVipConfig.fulfillment;
         String secret = resolveSecret();
         String token = resolveToken();
-        return cfg.enabled
+        return secureBaseUrl() && cfg.enabled
                 && cfg.serverId != null && !cfg.serverId.isBlank()
                 && cfg.keyId != null && !cfg.keyId.isBlank()
                 && secret != null && !secret.isBlank()
@@ -433,6 +433,7 @@ public final class WebStoreFulfillmentService {
 
             List<FulfillmentItemRecord> readyItems = new ArrayList<>();
             for (ClaimItem item : claim.items) {
+                boolean manual = "activation_key".equals(item.deliveryMode);
                 if (item.quantity != 1) {
                     ledger.setStatus("invalid_config");
                     ledger.setFailureCode("unsupported_quantity");
@@ -484,9 +485,26 @@ public final class WebStoreFulfillmentService {
                 SqlDatabaseManager.upsertWebStoreFulfillmentItem(conn, itemRecord);
 
                 if (itemRecord.getKeyCode() == null || itemRecord.getKeyCode().isBlank()) {
-                    KeyRecord keyRecord = generateKeyRecordForProduct(product, claim.minecraftUuid, now);
-                    keyRecord.setCode(generateUniqueKeyCode(conn));
+                    if (manual && !ShopService.validDelivery(product)) throw new IllegalArgumentException("invalid_paid_product");
+                    KeyRecord keyRecord = generateKeyRecordForProduct(product, claim.minecraftUuid, now, manual);
+                    keyRecord.setCode(manual ? generateShopKeyCode() : generateUniqueKeyCode(conn));
+                    if (!manual && (product.autoActivate || "automatic_vip".equals(item.deliveryMode))) {
+                        if (!product.autoActivate || !"vip".equals(product.normalizedType()) || !ShopService.validDelivery(product)) {
+                            throw new IllegalArgumentException("invalid_auto_activation");
+                        }
+                        UUID recipient = UUID.fromString(claim.minecraftUuid);
+                        var registry = SqlDatabaseManager.lockPlayerVips(conn, recipient, claim.minecraftUsername);
+                        registry.setPlayerName(claim.minecraftUsername);
+                        long durationMs = br.com.pedrodalben.easyvip.util.DurationParser.parseDurationMillis(product.duration);
+                        VipPurchaseRules.apply(registry, product.tierId, durationMs, now);
+                        PaidVipActivation.enqueue(conn, item.lineItemId, recipient, registry.getVips().get(product.tierId), durationMs, now);
+                        SqlDatabaseManager.updatePlayerVips(conn, recipient, registry);
+                        keyRecord.setUsedCount(keyRecord.getMaxUses());
+                        keyRecord.getUsedBy().add(recipient);
+                        keyRecord.getLastUsedAtBy().put(recipient, now);
+                    }
                     SqlDatabaseManager.insertKeyRecord(conn, keyRecord);
+                    if (manual) ShopLedger.register(conn, item.lineItemId, keyRecord.getCode(), claim.minecraftUuid, claim.orderId);
                     itemRecord.setKeyCode(keyRecord.getCode());
                     itemRecord.setKeyFingerprint(KeySecurity.fingerprintKey(keyRecord.getCode()));
                     itemRecord.setStatus("generated");
@@ -509,7 +527,7 @@ public final class WebStoreFulfillmentService {
             SqlDatabaseManager.upsertWebStoreFulfillment(conn, ledger);
             conn.commit();
             return FulfillmentLedger.ready(ledger, readyItems);
-        } catch (java.sql.SQLException e) {
+        } catch (java.sql.SQLException | RuntimeException e) {
             try {
                 conn.rollback();
             } catch (java.sql.SQLException ignored) {
@@ -695,9 +713,9 @@ public final class WebStoreFulfillmentService {
         }
     }
 
-    private static KeyRecord generateKeyRecordForProduct(FulfillmentProductConfig product, String minecraftUuid, long now) {
+    private static KeyRecord generateKeyRecordForProduct(FulfillmentProductConfig product, String minecraftUuid, long now, boolean manual) {
         UUID bound = product.bindToPlayer ? UUID.fromString(minecraftUuid) : null;
-        long expiry = product.parseExpiresAfterMillis();
+        long expiry = manual ? -1 : product.parseExpiresAfterMillis();
         if (expiry != -1) {
             expiry = now + expiry;
         }
@@ -707,6 +725,13 @@ public final class WebStoreFulfillmentService {
             case "reward" -> KeyService.createRewardKeyRecord(product.rewardKeyId, product.maxUses, bound, expiry, null);
             default -> throw new IllegalArgumentException("Unsupported product kind: " + type);
         };
+    }
+
+    private static String generateShopKeyCode() {
+        byte[] bytes = new byte[16]; new java.security.SecureRandom().nextBytes(bytes);
+        String prefix = EasyVipConfig.fulfillment.keyPrefix;
+        if (!EasyVipConfig.common.caseSensitiveKeys) prefix = prefix.toUpperCase(Locale.ROOT);
+        return prefix + HexFormat.of().withUpperCase().formatHex(bytes);
     }
 
     private static String generateUniqueKeyCode(java.sql.Connection conn) throws java.sql.SQLException {
@@ -749,6 +774,13 @@ public final class WebStoreFulfillmentService {
                 map.put("product_sku", item.getProductSku());
                 map.put("activation_key", item.getKeyCode());
                 map.put("key_fingerprint", item.getKeyFingerprint());
+                if (ShopLedger.isShopKey(item.getKeyCode())) {
+                    map.put("delivery_mode", "activation_key");
+                } else if (PaidVipActivation.exists(item.getLineItemId())) {
+                    map.put("delivery_mode", "automatic_vip");
+                    map.put("grant_id", item.getLineItemId());
+                    map.put("delivery_state", "entitlement_registered");
+                }
                 items.add(map);
             }
             body.put("items", items);
@@ -868,7 +900,30 @@ public final class WebStoreFulfillmentService {
         }
     }
 
+    static JsonObject shopRequest(String path, JsonObject body) throws Exception {
+        if (!path.startsWith("/api/v1/minecraft/shop/")) throw new IllegalArgumentException("invalid_shop_path");
+        SignedResponse response = sendSignedJson("POST", path, GSON.toJson(body).getBytes(StandardCharsets.UTF_8));
+        if (!response.success()) throw new java.io.IOException("invalid_response_signature");
+        JsonObject payload = JsonParser.parseString(new String(response.bodyBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            String code = getJsonString(payload, "error_code");
+            throw new ShopService.ShopException(code, getJsonString(payload, "error"));
+        }
+        if (!EasyVipConfig.fulfillment.serverId.equals(getJsonString(payload, "server_id"))) throw new java.io.IOException("server_mismatch");
+        return payload;
+    }
+
+    private static boolean secureBaseUrl() {
+        try {
+            URI uri = URI.create(baseUrl());
+            if (uri.getHost() == null || uri.getUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) return false;
+            if (!(uri.getPath().isEmpty() || uri.getPath().equals("/"))) return false;
+            return "https".equals(uri.getScheme()) || "http".equals(uri.getScheme()) && java.util.Set.of("localhost", "127.0.0.1", "::1", "[::1]").contains(uri.getHost());
+        } catch (RuntimeException error) { return false; }
+    }
+
     private static SignedResponse sendSignedJson(String method, String path, byte[] body) throws Exception {
+        if (!secureBaseUrl()) throw new IllegalArgumentException("https_required");
         String secret = resolveSecret();
         String token = resolveToken();
         if (secret == null || secret.isBlank() || token == null || token.isBlank()) {
@@ -897,15 +952,19 @@ public final class WebStoreFulfillmentService {
                 .method(method.toUpperCase(Locale.ROOT), HttpRequest.BodyPublishers.ofByteArray(body))
                 .build();
 
-        HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
-        byte[] responseBody = response.body() != null ? response.body() : new byte[0];
+        HttpResponse<java.io.InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        byte[] responseBody;
+        try (java.io.InputStream stream = response.body()) {
+            responseBody = stream == null ? new byte[0] : stream.readNBytes(65_537);
+        }
+        if (responseBody.length > 65_536) return SignedResponse.failure(response.statusCode(), new byte[0]);
         if (!validateResponseSignature(response, responseBody, nonce, secret)) {
             return SignedResponse.failure(response.statusCode(), responseBody);
         }
         return SignedResponse.success(response.statusCode(), responseBody);
     }
 
-    private static boolean validateResponseSignature(HttpResponse<byte[]> response, byte[] body, String nonce, String secret) {
+    private static boolean validateResponseSignature(HttpResponse<?> response, byte[] body, String nonce, String secret) {
         String tsHeader = response.headers().firstValue("X-EasyVip-Response-Timestamp").orElse(null);
         String sigHeader = response.headers().firstValue("X-EasyVip-Response-Signature").orElse(null);
         if (tsHeader == null || sigHeader == null || !sigHeader.startsWith(RESPONSE_SIGNATURE_PREFIX)) {
@@ -989,11 +1048,13 @@ public final class WebStoreFulfillmentService {
                     throw new IllegalArgumentException("invalid_item");
                 }
                 JsonObject itemObj = itemEl.getAsJsonObject();
-                validateExactKeys(itemObj, "line_item_id", "product_sku", "quantity");
+                validateExactKeys(itemObj, "line_item_id", "product_sku", "quantity", "delivery_mode");
                 ClaimItem item = new ClaimItem();
                 item.lineItemId = getJsonString(itemObj, "line_item_id");
                 item.productSku = getJsonString(itemObj, "product_sku");
                 item.quantity = getJsonInt(itemObj, "quantity");
+                item.deliveryMode = getJsonString(itemObj, "delivery_mode");
+                if (!item.deliveryMode.isBlank() && !item.deliveryMode.equals("activation_key") && !item.deliveryMode.equals("automatic_vip")) throw new IllegalArgumentException("unsupported_delivery_mode");
                 fulfillment.items.add(item);
             }
             response.fulfillments.add(fulfillment);
@@ -1235,6 +1296,14 @@ public final class WebStoreFulfillmentService {
             item.setStatus("completed");
             item.setUpdatedAt(System.currentTimeMillis());
             SqlDatabaseManager.upsertWebStoreFulfillmentItem(conn, item);
+            if ("allthemons".equals(EasyVipConfig.fulfillment.serverId)) {
+                try (var ready = conn.prepareStatement(
+                        "UPDATE easyvip_shop_keys SET state='ready' WHERE line_item_id=? AND origin_server_id=? AND state='pending'")) {
+                    ready.setString(1, item.getLineItemId());
+                    ready.setString(2, EasyVipConfig.fulfillment.serverId);
+                    ready.executeUpdate();
+                }
+            }
         }
     }
 
@@ -1363,7 +1432,9 @@ public final class WebStoreFulfillmentService {
             for (ClaimItem item : items) {
                 sb.append(item.lineItemId).append('|')
                         .append(item.productSku).append('|')
-                        .append(item.quantity).append('\n');
+                        .append(item.quantity);
+                if (item.deliveryMode != null && !item.deliveryMode.isBlank()) sb.append('|').append(item.deliveryMode);
+                sb.append('\n');
             }
             return sha256(sb.toString().getBytes(StandardCharsets.UTF_8));
         }
@@ -1373,6 +1444,7 @@ public final class WebStoreFulfillmentService {
         String lineItemId;
         String productSku;
         int quantity;
+        String deliveryMode;
     }
 
     private static final class FulfillmentLedger {

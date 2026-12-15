@@ -9,3 +9,5 @@ out/
 *.bak
 .agents
 .kilocode
+EasyVip-Paper
+common/logs/

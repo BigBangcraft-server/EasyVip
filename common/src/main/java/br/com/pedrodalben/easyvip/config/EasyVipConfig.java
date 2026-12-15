@@ -41,6 +41,7 @@ public final class EasyVipConfig {
         loadRewardKeys();
         loadIntegrations();
         loadWebStore();
+        br.com.pedrodalben.easyvip.webstore.ShopMessages.load(configDir);
     }
 
     // ─── Pools Config ───────────────────────────────────────
@@ -384,6 +385,8 @@ public final class EasyVipConfig {
         public long maxStackDurationSeconds = 0;
         public String color = "white";
         public final VipMessagesConfig messages = new VipMessagesConfig();
+        public String luckpermsGroup;
+        public int activationMinFreeSlots;
         public final VipCommandsConfig commands = new VipCommandsConfig();
         public final List<VipActivationItemDefinition> activationItems = new ArrayList<>();
         public List<Map<String, Object>> actionsOnActivate = new ArrayList<>();
@@ -490,6 +493,8 @@ public final class EasyVipConfig {
                 def.messages.rareItemBroadcast = getString(messagesData, "rare_item_broadcast", def.messages.rareItemBroadcast);
             }
 
+            def.luckpermsGroup = getString(vipData, "luckperms_group", def.id);
+            def.activationMinFreeSlots = Math.clamp(getInt(vipData, "activation_min_free_slots", 0), 0, 36);
             Map<String, Object> commandsData = asMap(vipData.get("commands"));
             if (commandsData != null) {
                 def.commands.activate = getStringList(commandsData, "activate", def.commands.activate);
@@ -531,6 +536,8 @@ public final class EasyVipConfig {
             def.activationMode = getString(tierData, "activation_mode", tiers.defaults.activationMode);
             def.maxStackDurationSeconds = getLong(tierData, "max_stack_duration_seconds", 0);
             def.color = getString(tierData, "color", "white");
+            def.luckpermsGroup = getString(tierData, "luckperms_group", def.id);
+            def.activationMinFreeSlots = Math.clamp(getInt(tierData, "activation_min_free_slots", 0), 0, 36);
             def.actionsOnActivate = getActionList(tierData, "actions_on_activate");
             def.actionsOnExpire = getActionList(tierData, "actions_on_expire");
             def.actionsOnRemove = getActionList(tierData, "actions_on_remove");
@@ -765,12 +772,14 @@ public final class EasyVipConfig {
             tier.put("messages", messagesMap);
         }
 
+        if (def.luckpermsGroup != null && !def.id.equals(def.luckpermsGroup)) tier.put("luckperms_group", def.luckpermsGroup);
+        if (def.activationMinFreeSlots > 0) tier.put("activation_min_free_slots", def.activationMinFreeSlots);
         Map<String, Object> commandsMap = new LinkedHashMap<>();
         if (def.commands != null) {
-            if (def.commands.activate != null && !def.commands.activate.isEmpty() && !def.commands.activate.equals(tiers.defaults.commands.activate)) {
+            if (def.commands.activate != null && !def.commands.activate.equals(tiers.defaults.commands.activate)) {
                 commandsMap.put("activate", new ArrayList<>(def.commands.activate));
             }
-            if (def.commands.expire != null && !def.commands.expire.isEmpty() && !def.commands.expire.equals(tiers.defaults.commands.expire)) {
+            if (def.commands.expire != null && !def.commands.expire.equals(tiers.defaults.commands.expire)) {
                 commandsMap.put("expire", new ArrayList<>(def.commands.expire));
             }
         }
@@ -1051,6 +1060,12 @@ public final class EasyVipConfig {
         if (!Files.exists(file)) {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("enabled", webstore.enabled);
+            map.put("shop_enabled", false);
+            map.put("shop_pix_enabled", true);
+            map.put("shop_link_enabled", true);
+            map.put("shop_use_menus", true);
+            map.put("shop_commands", WebStoreConfig.defaultShopCommands());
+            map.put("shop_menus", Map.of("catalog", "", "review", ""));
             map.put("api_url", webstore.apiUrl);
             map.put("api_token", webstore.apiToken);
             map.put("server_id", webstore.serverId);
@@ -1066,6 +1081,12 @@ public final class EasyVipConfig {
 
         Map<String, Object> data = TomlParser.parseFile(file);
         webstore.enabled = getBoolean(data, "enabled", false);
+        webstore.shopEnabled = getBoolean(data, "shop_enabled", false);
+        webstore.shopPixEnabled = getBoolean(data, "shop_pix_enabled", true);
+        webstore.shopLinkEnabled = getBoolean(data, "shop_link_enabled", true);
+        webstore.shopUseMenus = getBoolean(data, "shop_use_menus", true);
+        webstore.loadShopCommands(data.get("shop_commands"));
+        webstore.loadShopMenus(data.get("shop_menus"));
         webstore.apiUrl = getString(data, "api_url", "http://localhost:3000").replaceAll("/+$", "");
         webstore.apiToken = getString(data, "api_token", "");
         webstore.serverId = getString(data, "server_id", "");
@@ -1155,6 +1176,10 @@ public final class EasyVipConfig {
                 if (productData == null) continue;
                 FulfillmentProductConfig pc = new FulfillmentProductConfig();
                 pc.sku = entry.getKey();
+                pc.shopEnabled = getBoolean(productData, "shop_enabled", false);
+                pc.shopIcon = getString(productData, "shop_icon", "minecraft:paper");
+                pc.shopLore = getStringList(productData, "shop_lore", List.of());
+                pc.autoActivate = getBoolean(productData, "auto_activate", false);
                 pc.type = getString(productData, "type", getString(productData, "kind", ""));
                 pc.kind = getString(productData, "kind", "");
                 pc.tierId = getString(productData, "tier_id", "");
@@ -1371,6 +1396,11 @@ public final class EasyVipConfig {
             }
             for (FulfillmentProductConfig product : fulfillment.products.values()) {
                 String type = product.normalizedType();
+                if ((product.shopEnabled || product.autoActivate)
+                        && (!br.com.pedrodalben.easyvip.webstore.ShopService.validDelivery(product)
+                        || (product.autoActivate && !"vip".equals(type)))) {
+                    errors.add("webstore.toml: SKU " + product.sku + " tem vínculo, duração ou tipo incompatível com a entrega configurada.");
+                }
                 if (!"vip".equals(type) && !"reward".equals(type)) {
                     errors.add(localized(
                             "webstore.toml: product " + product.sku + " must be type reward or vip.",

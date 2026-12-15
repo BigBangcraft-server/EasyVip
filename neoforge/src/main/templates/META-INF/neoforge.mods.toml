@@ -9,7 +9,7 @@ displayName="${mod_name}"
 
 description='''
 easyVip is a modern server-side VIP management mod for NeoForge.
-It supports custom VIP tiers, key activation, reward packages, and variants selection.
+It supports independent VIP tiers, configurable rewards and Webstore checkout.
 '''
 
 [[dependencies.${mod_id}]]

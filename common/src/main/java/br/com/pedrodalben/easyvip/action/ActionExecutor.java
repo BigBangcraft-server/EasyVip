@@ -395,8 +395,12 @@ public final class ActionExecutor {
             return false;
         }
         if (server != null) {
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), normalized);
-            return true;
+            var succeeded = new java.util.concurrent.atomic.AtomicBoolean();
+            var source = server.createCommandSourceStack().withCallback((success, result) -> {
+                if (success) succeeded.set(true);
+            });
+            server.getCommands().performPrefixedCommand(source, normalized);
+            return succeeded.get();
         }
         return false;
     }

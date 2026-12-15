@@ -3,13 +3,13 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "easyVip loader bridge for Fabric.",
+  "description": "Server-side VIPs, rewards and Webstore checkout for Fabric.",
   "authors": [
     "pedrodalben"
   ],
   "contact": {},
   "license": "${mod_license}",
-  "environment": "*",
+  "environment": "server",
   "entrypoints": {
     "main": [
       "br.com.pedrodalben.easyvip.fabric.EasyVipFabric"

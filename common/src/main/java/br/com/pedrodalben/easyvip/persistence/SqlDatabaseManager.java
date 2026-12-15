@@ -58,6 +58,15 @@ public final class SqlDatabaseManager {
         T apply(Connection conn) throws SQLException;
     }
 
+    public static <T> T withVipWriteLock(java.util.function.Supplier<T> work) {
+        LOCK.writeLock().lock();
+        try {
+            return work.get();
+        } finally {
+            LOCK.writeLock().unlock();
+        }
+    }
+
     public static <T> T withConnection(SqlWork<T> work) {
         LOCK.writeLock().lock();
         try (Connection conn = getConnection()) {
@@ -82,6 +91,7 @@ public final class SqlDatabaseManager {
 
     private static void createTables() {
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
+            br.com.pedrodalben.easyvip.webstore.ShopLedger.createTables(conn);
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS easyvip_vips (
                     player_uuid VARCHAR(36) PRIMARY KEY,
@@ -320,6 +330,31 @@ public final class SqlDatabaseManager {
             LOCK.readLock().unlock();
         }
         return result;
+    }
+
+    public static PlayerVipRegistry lockPlayerVips(Connection conn, UUID uuid, String name) throws SQLException {
+        try (PreparedStatement insert = conn.prepareStatement("INSERT INTO easyvip_vips (player_uuid,player_name,vips_data) VALUES (?,?,'{}') ON DUPLICATE KEY UPDATE player_uuid=VALUES(player_uuid)")) {
+            insert.setString(1, uuid.toString()); insert.setString(2, name); insert.executeUpdate();
+        }
+        try (PreparedStatement query = conn.prepareStatement("SELECT player_name,last_observed_active_vip,vips_data FROM easyvip_vips WHERE player_uuid=? FOR UPDATE")) {
+            query.setString(1, uuid.toString());
+            try (ResultSet rows = query.executeQuery()) {
+                if (!rows.next()) throw new SQLException("missing_player");
+                PlayerVipRegistry registry = new PlayerVipRegistry(uuid); registry.setPlayerName(rows.getString(1)); registry.setLastObservedActiveVip(rows.getString(2));
+                Type type = new TypeToken<Map<String, PlayerVipRecord>>(){}.getType();
+                Map<String, PlayerVipRecord> data = GSON.fromJson(rows.getString(3), type);
+                if (data != null) registry.setVips(data);
+                return registry;
+            }
+        }
+    }
+
+    public static void updatePlayerVips(Connection conn, UUID uuid, PlayerVipRegistry registry) throws SQLException {
+        try (PreparedStatement update = conn.prepareStatement("UPDATE easyvip_vips SET player_name=?,last_observed_active_vip=?,vips_data=? WHERE player_uuid=?")) {
+            update.setString(1, registry.getPlayerName()); update.setString(2, registry.getLastObservedActiveVip());
+            update.setString(3, GSON.toJson(registry.getVips())); update.setString(4, uuid.toString());
+            if (update.executeUpdate() != 1) throw new SQLException("missing_player");
+        }
     }
 
     public static void updatePlayerVips(UUID uuid, PlayerVipRegistry registry) {
