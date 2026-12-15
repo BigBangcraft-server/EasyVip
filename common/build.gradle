@@ -21,13 +21,6 @@ configurations {
     testRuntimeClasspath.extendsFrom runtimeClasspath
 }
 
-repositories {
-    maven {
-        name = 'LuckPerms'
-        url = 'https://repo.luckperms.net/'
-    }
-}
-
 dependencies {
     compileOnly "curse.maven:ftb-ranks-314905:6431744"
     compileOnly "curse.maven:ftb-library-404465:7746959"
