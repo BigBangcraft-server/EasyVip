@@ -53,7 +53,7 @@ neoForge {
 dependencies {
     implementation project(':common')
 
-    jarJar(implementation('com.mysql:mysql-connector-j:9.7.0')) {
+    jarJar(implementation('com.mysql:mysql-connector-j:26.10.0')) {
         version {
             strictly '[9.1.0,10.0.0)'
             prefer '9.7.0'

@@ -30,7 +30,7 @@ configurations {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     implementation project(':common')
-    bundled('com.mysql:mysql-connector-j:8.0.33') { transitive = false }
+    bundled('com.mysql:mysql-connector-j:26.10.0') { transitive = false }
     bundled('com.zaxxer:HikariCP:5.1.0') { transitive = false }
 }
 
