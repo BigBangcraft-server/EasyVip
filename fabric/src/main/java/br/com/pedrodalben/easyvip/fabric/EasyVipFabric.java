@@ -18,9 +18,23 @@ public final class EasyVipFabric implements ModInitializer {
     public void onInitialize() {
         ActionExecutor.setPlatform(new FabricPlatformBridge());
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                EasyVipCommands.register(dispatcher));
+                { EasyVipCommands.register(dispatcher); VipCentral.commands(dispatcher); });
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> ShopCommands.tickMaps());
+        ServerLifecycleEvents.SERVER_STARTED.register(VipCentral::start);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> VipCentral.stop());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> VipCentral.quit(handler.getPlayer()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 10 != 0) return;
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                if (p.containerMenu instanceof VipPage.Panel panel && !panel.consumed &&
+                        panel.page.refresh != null && panel.page.refreshAt <= System.currentTimeMillis() && panel.stillValid(p)) {
+                    panel.page.refreshAt = Long.MAX_VALUE;
+                    try { panel.page.refresh.run(); }
+                    catch (RuntimeException | LinkageError ignored) { p.closeContainer(); }
+                }
+            }
+        });
         ServerLifecycleEvents.SERVER_STARTING.register(EasyVipModLifecycle::start);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> EasyVipModLifecycle.stop());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> EasyVipModLifecycle.join(handler.getPlayer()));
