@@ -60,7 +60,7 @@ dependencies {
         }
     }
 
-    jarJar(implementation('com.zaxxer:HikariCP:5.1.0')) {
+    jarJar(implementation('com.zaxxer:HikariCP:7.1.0')) {
         version {
             strictly '[5.0.0,6.0.0)'
             prefer '5.1.0'
