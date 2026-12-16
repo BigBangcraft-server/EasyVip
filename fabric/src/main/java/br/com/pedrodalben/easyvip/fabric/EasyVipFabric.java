@@ -27,7 +27,7 @@ public final class EasyVipFabric implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 10 != 0) return;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                if (p.containerMenu instanceof VipPage.Panel panel && !panel.consumed &&
+                if (p.containerMenu instanceof VipPage.Panel panel && !panel.page.actions.consumed() &&
                         panel.page.refresh != null && panel.page.refreshAt <= System.currentTimeMillis() && panel.stillValid(p)) {
                     panel.page.refreshAt = Long.MAX_VALUE;
                     try { panel.page.refresh.run(); }

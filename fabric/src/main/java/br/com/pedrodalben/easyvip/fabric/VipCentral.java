@@ -57,7 +57,7 @@ final class VipCentral {
             if (!config.get("enabled").getAsBoolean() || !"bigmoncraft".equals(text(config,"server"))) return;
             var list = CentralPlan.parse(config.getAsJsonArray("plans"));
             VipKits.bind(list);
-            Class.forName("com.pedrodalben.bigminecraftaddons.menu.VipWire").getMethod("listen",BiConsumer.class)
+            Class.forName("com.pedrodalben.bigminecraftaddons.menu.VipWire").getMethod("listenV2",BiConsumer.class)
                 .invoke(null,(BiConsumer<ServerPlayer,String>)VipCentral::message);
             alias = config.has("alias") && config.get("alias").getAsBoolean();
             pool = new ThreadPoolExecutor(3,3,0L,TimeUnit.SECONDS,new ArrayBlockingQueue<>(48),
@@ -78,17 +78,16 @@ final class VipCentral {
     static void quit(ServerPlayer p) { clients.remove(p); lastOpen.remove(p); ShopService.privateDisplay(p.getUUID(),false); }
 
     static void message(ServerPlayer p,String input) {
-        if (plans.isEmpty() || input.length() > 2048 || p.hasDisconnected()) return;
-        if (input.matches("[0-9a-f]{64}")) {
-            clients.putIfAbsent(p,input);
-            ShopService.privateDisplay(p.getUUID(),true);
+        if (plans.isEmpty() || input == null || input.length() > 2048 || p.hasDisconnected()
+                || p.getServer() == null || !p.getServer().isSameThread()) return;
+        if (!clients.containsKey(p)) {
+            if (input.length() == 64 && input.matches("[0-9a-f]{64}")) {
+                clients.put(p,input);
+                ShopService.privateDisplay(p.getUUID(),true);
+            }
             return;
         }
-        if (!(p.containerMenu instanceof VipPage.Panel panel) || !panel.page.confidential) return;
-        String[] args = input.split(":",3);
-        if (args.length != 3 || !args[0].equals(panel.page.action) || !args[1].matches("[0-9]{1,2}")) return;
-        panel.page.contact = args[2];
-        panel.run(Integer.parseInt(args[1]));
+        if (p.containerMenu instanceof VipPage.Panel panel) panel.accept(p, input);
     }
 
     static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -114,10 +113,7 @@ final class VipCentral {
             return 1;
         }
         long now = System.currentTimeMillis();
-        if (now-lastOpen.getOrDefault(p,0L)<750) {
-            if (p.containerMenu instanceof VipPage.Panel panel) panel.consumed=false;
-            return 0;
-        }
+        if (now-lastOpen.getOrDefault(p,0L)<750) return 0;
         lastOpen.put(p,now);
         ShopCommands.hideMap(p);
         var session = new VipCentral(p);
@@ -138,7 +134,7 @@ final class VipCentral {
         commerce=new VipCommerce(this);
     }
     boolean valid() {
-        return !plans.isEmpty() && challenge.equals(clients.get(player)) && player.isAlive()
+        return !plans.isEmpty() && challenge.equals(clients.get(player)) && player.isAlive() && !player.hasDisconnected()
                 && server.getPlayerList().getPlayer(shop.owner())==player
                 && shop.auth().equals(ShopCommands.authentication(player))
                 && PermissionBridge.hasPermission(player,"easyvip.use")
@@ -163,7 +159,7 @@ final class VipCentral {
             if (data==null || !valid()) return;
             catalog=data;
             if (player.containerMenu instanceof VipPage.Panel panel && panel.page.session==this
-                    && panel.page.page.equals("home") && !panel.consumed) home();
+                    && panel.page.page.equals("home") && !panel.page.actions.consumed()) home();
         },server);
     }
 
@@ -195,11 +191,16 @@ final class VipCentral {
         }, data->{ expires=data; next.run(); });
     }
 
+    private void reopen() {
+        // A throttled refresh gets a new page. Never reset an accepted action.
+        if (open(player) == 0 && valid()) home();
+    }
+
     void error(String note) {
         var page=page("notice","Central VIP",this::home);
         page.add(0,Items.BARRIER,note,null);
         page.add(1,Items.BOOK,"Minhas compras",commerce::history);
-        page.add(2,Items.COMPASS,"Atualizar",()->open(player));
+        page.add(2,Items.COMPASS,"Atualizar",this::reopen);
         page.open();
     }
     VipPage page(String key,String title,Runnable back) { return new VipPage(this,key,title,back,false); }
@@ -249,7 +250,7 @@ final class VipCentral {
             page.decorate(i++,plan.color(),0);
         }
         page.add(20,Items.OAK_SIGN,"VIP não libera a whitelist",null,"Planos diferentes acumulam kits. Vale o maior limite de homes.");
-        page.add(21,Items.CLOCK,"Atualizar",()->open(player));
+        page.add(21,Items.CLOCK,"Atualizar",this::reopen);
         page.refreshAt=active.stream().mapToLong(p->expires.get(p.tier())).filter(t->t>0).min().orElse(Long.MAX_VALUE);
         page.refresh=()->load(this::home);
         page.open();
@@ -370,6 +371,7 @@ final class VipCentral {
         for(int i=0;i<Math.min(36,shown.items().size());i++) p.preview(9+i,shown.items().get(i));
         p.add(1,Items.EMERALD,"Confirmar retirada",()->load(()->{
             if(!owns(plan)) { kits("VIP expirado"); return; }
+            if (!plan.kits().contains(shown.id())) { kits("Kit indisponível"); return; }
             var fresh=VipKits.get(player,shown.id());
             if (!fresh.ready()) { kits(fresh.state()); return; }
             if(fresh.interval()!=shown.interval() || fresh.items().size()!=shown.items().size()) { kits("Kit atualizado. Revise novamente."); return; }

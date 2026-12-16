@@ -40,11 +40,9 @@ final class VipCommerce {
             var offer=plan.offer(data);
             if (!s.consistent(plan,offer)) { s.error("A oferta mudou. Confira os kits e o preço."); return; }
             var form=page("contact","Dados da compra",back);
-            form.view.addProperty("input",true);
             form.add(0,icon(plan),plan.name()+" · "+benefits(offer),null,
                     "Informe seu e-mail para receber a confirmação. Ele não será enviado pelo chat.");
-            form.add(1,Items.ARROW,"Continuar",()->{
-                String sealed=form.contact;
+            form.contactButton(1,"Continuar",sealed->{
                 s.work(()->shop.contact(form.action,sealed), email -> {
                     var review=new CentralShop.Review(email,plan.sku(),data);
                     review(plan,data,review,back);
