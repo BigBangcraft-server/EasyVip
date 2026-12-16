@@ -21,13 +21,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.item.*;
 import static br.com.pedrodalben.easyvip.webstore.CentralShop.text;
 
 final class VipCentral {
     static List<CentralPlan> plans = List.of();
-    private static final Map<ServerPlayer,String> clients = new IdentityHashMap<>();
-    private static final Map<ServerPlayer,Long> lastOpen = new IdentityHashMap<>();
+    // Respawning replaces ServerPlayer. Only the display handshake and open limit survive it.
+    private static final Map<ServerGamePacketListenerImpl,String> clients = new IdentityHashMap<>();
+    private static final Map<ServerGamePacketListenerImpl,Long> lastOpen = new IdentityHashMap<>();
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("America/Sao_Paulo"));
     private static ThreadPoolExecutor pool;
     private static boolean alias;
@@ -71,18 +73,19 @@ final class VipCentral {
 
     static void stop() {
         if (pool != null) pool.shutdownNow();
-        clients.keySet().forEach(player -> ShopService.privateDisplay(player.getUUID(),false));
+        clients.keySet().forEach(connection -> ShopService.privateDisplay(connection.getPlayer().getUUID(),false));
         clients.clear(); lastOpen.clear(); plans = List.of(); cached = null; loading = null; alias=false;
     }
 
-    static void quit(ServerPlayer p) { clients.remove(p); lastOpen.remove(p); ShopService.privateDisplay(p.getUUID(),false); }
+    static void quit(ServerPlayer p) { clients.remove(p.connection); lastOpen.remove(p.connection); ShopService.privateDisplay(p.getUUID(),false); }
 
     static void message(ServerPlayer p,String input) {
         if (plans.isEmpty() || input == null || input.length() > 2048 || p.hasDisconnected()
-                || p.getServer() == null || !p.getServer().isSameThread()) return;
-        if (!clients.containsKey(p)) {
+                || p.getServer() == null || !p.getServer().isSameThread()
+                || p.connection == null || p.connection.getPlayer() != p) return;
+        if (!clients.containsKey(p.connection)) {
             if (input.length() == 64 && input.matches("[0-9a-f]{64}")) {
-                clients.put(p,input);
+                clients.put(p.connection,input);
                 ShopService.privateDisplay(p.getUUID(),true);
             }
             return;
@@ -108,13 +111,13 @@ final class VipCentral {
 
     static int open(ServerPlayer p) {
         if (ShopCommands.authentication(p) == null || !PermissionBridge.hasPermission(p,"easyvip.use")) return 0;
-        if (plans.isEmpty() || VipPage.type() == null || !clients.containsKey(p)) {
+        if (plans.isEmpty() || VipPage.type() == null || !clients.containsKey(p.connection)) {
             p.sendSystemMessage(Component.literal("Central indisponível. Use /viptime, /kits, /easyvip compras ou /easyvip comprar."));
             return 1;
         }
         long now = System.currentTimeMillis();
-        if (now-lastOpen.getOrDefault(p,0L)<750) return 0;
-        lastOpen.put(p,now);
+        if (now-lastOpen.getOrDefault(p.connection,0L)<750) return 0;
+        lastOpen.put(p.connection,now);
         ShopCommands.hideMap(p);
         var session = new VipCentral(p);
         session.page("loading","Consultando seus VIPs…",null).open();
@@ -129,12 +132,12 @@ final class VipCentral {
     VipCentral(ServerPlayer p) {
         player=p;
         server=p.getServer();
-        challenge=clients.get(p);
+        challenge=clients.get(p.connection);
         shop=new CentralShop(p.getUUID(),p.getGameProfile().getName(),ShopCommands.authentication(p));
         commerce=new VipCommerce(this);
     }
     boolean valid() {
-        return !plans.isEmpty() && challenge.equals(clients.get(player)) && player.isAlive() && !player.hasDisconnected()
+        return !plans.isEmpty() && challenge.equals(clients.get(player.connection)) && player.isAlive() && !player.hasDisconnected()
                 && server.getPlayerList().getPlayer(shop.owner())==player
                 && shop.auth().equals(ShopCommands.authentication(player))
                 && PermissionBridge.hasPermission(player,"easyvip.use")
