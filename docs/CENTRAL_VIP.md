@@ -13,7 +13,7 @@ Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e
 
 ## Instalação e contrato
 
-Usar Fabric 1.21.1, Java 21 e Addons com `service_v1` e `vip_action_v1` dos dois lados. EasyVip e BigBangEssentials ficam no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
+Usar Fabric 1.21.1, Java 21 e Addons 0.5.1 com `service_v1` e `vip_action_v2` dos dois lados. EasyVip 1.5.1 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
 
 O primeiro início nesse servidor instala [vip-central.json](vip-central.json) em `config/easyvip`, se ausente. Edite somente o arquivo externo e reinicie para aplicar. `enabled` controla a Central e `alias` controla a tentativa de registrar `/vips`. O menu principal usa `/easyvip central`. Sem a ponte, usar o catálogo e os comandos tradicionais. Clientes com interface antiga devem ser atualizados junto com o servidor.
 
@@ -21,6 +21,17 @@ O primeiro início nesse servidor instala [vip-central.json](vip-central.json) e
 2. A loja assina preço, dias, homes, kits e documentos. A lista é compartilhada por até 60 segundos. O servidor relê a oferta na compra e a loja verifica a revisão no aceite. Não altere os SKUs para contornar uma divergência de itens. Corrija a origem e reabra a Central.
 3. A ponte lê cópias de ItemStack, permissão e tempos em milissegundos. A retirada usa o KitManager no servidor, inclusive pelo comando tradicional. A Central relê os VIPs, compara o conteúdo, confirma espaço total e persiste a retirada antes de aplicar os slots. Sem loja, o resgate de kits válidos continua disponível. Sem Essentials compatível, não há prévia, compra nem retirada pela Central.
 4. A confirmação usa o registro de pedidos existente e um identificador por revisão. O pagamento é verificado a cada 15 segundos enquanto os detalhes estão abertos. Um resultado ambíguo exige conciliação por pedido. Não reemita uma chave nem remova o prazo de um kit sem conferir os registros e o inventário persistido. Uma queda entre salvar o prazo e gravar os dados do jogador pode exigir correção manual.
+
+## O que o cliente pode fazer
+
+Distribua aos jogadores apenas `central-vip-cliente.zip`. Ele contém o Addons para desenhar as telas, exibir itens, contar o tempo visualmente e devolver a escolha. O pacote `central-vip-servidor.zip` é do operador. Nunca leve os JARs de servidor, arquivos de integração ou segredos do backend para o modpack.
+
+Para conferir os dois ZIPs de uma compilação local, execute `python3 scripts/verify_vip_packages.py central-vip-cliente.zip central-vip-servidor.zip` a partir do repositório EasyVip, informando o caminho dos pacotes. O verificador compara o Addons byte a byte, confere os manifestos e rejeita classes externas, JARs aninhados e configurações de servidor conhecidas no Addons. Essa verificação de empacotamento não autentica o cliente em execução. O servidor precisa tratar inclusive um cliente alterado como não confiável.
+
+- **Sessão.** O servidor usa o jogador da conexão autenticada, a permissão atual, a instância do jogador e a tela aberta. O reconhecimento do Addons acompanha a conexão ao renascer. Uma tela antiga não acompanha o novo jogador. Desconectar encerra o vínculo.
+- **Ação.** Cada escolha disponível recebe um identificador aleatório vinculado àquela tela. A primeira escolha aceita invalida todas as demais antes de executar, inclusive se a operação falhar. O prazo máximo pelo relógio do servidor é de dez minutos na tela pública e três na privada. O formulário também aceita o contato cifrado para validação da loja. Cliques comuns de inventário são ignorados na Central.
+- **Decisão.** O identificador seleciona uma ação preparada no servidor. Antes da entrega, o EasyVip relê os planos e o Essentials verifica permissão, prazo, conteúdo e espaço. A prévia nunca é usada como inventário de origem. O cliente não define UUID, itens, quantidade, preço, plano, número do pedido, quitação ou chave a ativar. A loja verifica titularidade, revisão da oferta e pagamento. A confirmação de ativação consulta de novo o pedido e a chave vinculada no servidor.
+- **Limite.** Um cliente modificado pode mudar o que aparece na própria tela ou solicitar uma escolha oferecida à sua conta. O bloqueio visual de clique duplo serve apenas à usabilidade. A prevenção de repetição entre telas e comandos depende também dos registros de pedidos e de retirada e do uso único da chave.
 
 ## Dados privados e operação
 
