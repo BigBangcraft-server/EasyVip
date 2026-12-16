@@ -135,6 +135,52 @@ class WebStoreFulfillmentServiceTest {
     }
 
     @Test
+    void bigMonCraftWebsiteKeyIsReadyAfterSignedCompletionEvenBeforeHistoryPolling() throws Exception {
+        String serverId = "bigmoncraft";
+        String tier = "bmc_vip_mare_v1";
+        String sku = tier + "_30d";
+        String order = "BBS-BMC";
+        var buyer = java.util.UUID.fromString("e309ad92-e421-420a-8bf3-3df86db3e660");
+        EasyVipConfig.fulfillment.serverId = serverId;
+        EasyVipConfig.webstore.serverId = serverId;
+        EasyVipConfig.fulfillment.keyPrefix = "BMC-";
+        addVipTier(tier);
+        addProduct(sku, "vip", "", tier, "30d", 1);
+        EasyVipConfig.fulfillment.products.get(sku).shopEnabled = true;
+        AtomicInteger claims = new AtomicInteger();
+        AtomicReference<String> key = new AtomicReference<>();
+        try (TestRailsServer rails = startRails(request -> {
+            if (request.path.endsWith("/claim")) {
+                if (claims.getAndIncrement() > 0) return signedJson(204, "");
+                var payload = claimBody("bmc-claim", leaseAt(3600), serverId, "bmc-order", order, "bmc-line", sku, 1);
+                payload.getAsJsonArray("fulfillments").get(0).getAsJsonObject().getAsJsonArray("items")
+                        .get(0).getAsJsonObject().addProperty("delivery_mode", "activation_key");
+                return signedJson(200, payload);
+            }
+            if (request.path.endsWith("/complete")) {
+                var item = request.body().getAsJsonArray("items").get(0).getAsJsonObject();
+                assertEquals("activation_key", item.get("delivery_mode").getAsString());
+                key.set(item.get("activation_key").getAsString());
+                assertTrue(key.get().matches("BMC-[0-9A-F]{32}"));
+                assertEquals("pending", ShopLedger.state(buyer, order));
+                return signedJson(200, "{}");
+            }
+            fail("Unexpected request: " + request.path);
+            return signedJson(500, "{}");
+        })) {
+            startFulfillment(rails.baseUrl());
+            awaitCondition(() -> "ready".equals(ShopLedger.state(buyer, order)) || rails.failure() != null,
+                    Duration.ofSeconds(8));
+            assertNull(rails.failure());
+            assertEquals(key.get(), ShopLedger.code(buyer, order));
+            assertFalse(ShopLedger.activateVip(key.get(), java.util.UUID.randomUUID(), "OtherBuyer"));
+            assertTrue(ShopLedger.activateVip(key.get(), buyer, "SyntheticBuyer"));
+            assertFalse(ShopLedger.activateVip(key.get(), buyer, "SyntheticBuyer"));
+            assertEquals("used", ShopLedger.state(buyer, order));
+        }
+    }
+
+    @Test
     void explicitManualDeliveryNeverAutoActivatesAndUsesStrongBoundCode() throws Exception {
         EasyVipConfig.fulfillment.products.get("vip_ultraball_30d").autoActivate = true;
         AtomicInteger claims = new AtomicInteger(); AtomicInteger completes = new AtomicInteger();

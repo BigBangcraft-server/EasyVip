@@ -1497,7 +1497,7 @@ public final class EasyVipCommands {
             return 0;
         }
 
-        if ("allthemons".equals(EasyVipConfig.fulfillment.serverId)) {
+        if ("allthemons".equals(EasyVipConfig.fulfillment.serverId) || "bigmoncraft".equals(EasyVipConfig.fulfillment.serverId)) {
             return ShopCommands.execute(player, "vincular");
         }
 

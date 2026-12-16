@@ -181,9 +181,11 @@ public final class ShopService {
                         java.net.URI.create(EasyVipConfig.webstore.apiUrl).resolve("/minecraft_profiles").toString());
             });
             case "lojaweb" -> {
-                if (!"allthemons".equals(EasyVipConfig.fulfillment.serverId)) return false;
-                player.send("[Abrir a loja do All the Mons]", "open",
-                        java.net.URI.create(EasyVipConfig.webstore.apiUrl).resolve("/loja/servidores/allthemons").toString());
+                String server = EasyVipConfig.fulfillment.serverId;
+                if (!"allthemons".equals(server) && !"bigmoncraft".equals(server)) return false;
+                String name = "bigmoncraft".equals(server) ? "BigMonCraft" : "All the Mons";
+                player.send("[Abrir a loja do " + name + "]", "open",
+                        java.net.URI.create(EasyVipConfig.webstore.apiUrl).resolve("/loja/servidores/" + server).toString());
             }
             case "cancelar" -> {
                 SESSIONS.remove(player.uuid());

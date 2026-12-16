@@ -1,6 +1,12 @@
 # Compras dentro do jogo e pela Webstore
 
-O EasyVip 1.4.0 usa o mesmo fluxo no Forge, NeoForge e Fabric, para Minecraft 1.21.1 e Java 21.
+O EasyVip 1.4.2 usa o mesmo fluxo no Forge, NeoForge e Fabric, para Minecraft 1.21.1 e Java 21.
+
+## BigMonCraft
+
+No servidor `bigmoncraft`, a sessão é reconhecida pelo EasyLogin passivo após o login no lobby. Use `/easyvip vincular` ou `/link` para gerar o código do perfil e `/easyvip lojaweb` para abrir a vitrine. Compras no site exigem um perfil verificado nesse servidor. A chave de uso único só fica disponível após a confirmação assinada da entrega. Ela é vinculada ao jogador e pode ser ativada com `/easyvip use SUA-CHAVE`. O prazo do VIP começa no resgate. Chaves pagas com `delivery_mode=activation_key` não usam o prazo de expiração de chaves promocionais.
+
+A confirmação altera somente o item pendente da própria origem. A regressão `bigMonCraftWebsiteKeyIsReadyAfterSignedCompletionEvenBeforeHistoryPolling` usa HTTP local assinado e SQL em memória para testar a entrega antes da consulta de histórico, a titularidade e o bloqueio de reuso.
 
 ## Fluxo do jogador
 

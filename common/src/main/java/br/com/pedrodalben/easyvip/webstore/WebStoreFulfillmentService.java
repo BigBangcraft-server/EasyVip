@@ -1296,7 +1296,10 @@ public final class WebStoreFulfillmentService {
             item.setStatus("completed");
             item.setUpdatedAt(System.currentTimeMillis());
             SqlDatabaseManager.upsertWebStoreFulfillmentItem(conn, item);
-            if ("allthemons".equals(EasyVipConfig.fulfillment.serverId)) {
+            // Both stores issue personal activation keys for website and in-game orders.
+            // The signed completion precedes readiness; never revive redeemed or revoked keys.
+            String serverId = EasyVipConfig.fulfillment.serverId;
+            if ("allthemons".equals(serverId) || "bigmoncraft".equals(serverId)) {
                 try (var ready = conn.prepareStatement(
                         "UPDATE easyvip_shop_keys SET state='ready' WHERE line_item_id=? AND origin_server_id=? AND state='pending'")) {
                     ready.setString(1, item.getLineItemId());
