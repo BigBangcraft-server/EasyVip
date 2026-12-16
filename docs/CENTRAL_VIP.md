@@ -13,7 +13,7 @@ Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e
 
 ## Instalação e contrato
 
-Usar Fabric 1.21.1, Java 21 e Addons 0.6.0 com `service_v1`, `vip_tab_v1` e `vip_action_v3` dos dois lados. EasyVip 1.6.0 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
+Use Fabric 1.21.1, Java 21 e a mesma versão do Addons (0.6.1 ou 0.6.2) com `service_v1`, `vip_tab_v1` e `vip_action_v3` dos dois lados. EasyVip 1.6.0 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
 
 O primeiro início nesse servidor instala [vip-central.json](vip-central.json) em `config/easyvip`, se ausente. Edite somente o arquivo externo e reinicie para aplicar. `enabled` controla a Central e `alias` controla a tentativa de registrar `/vips`. O menu principal usa `/easyvip central`. Sem a ponte, usar o catálogo e os comandos tradicionais. Clientes com interface antiga devem ser atualizados junto com o servidor.
 
@@ -24,7 +24,7 @@ O primeiro início nesse servidor instala [vip-central.json](vip-central.json) e
 
 ## Editar a Central sem atualizar o modpack
 
-Instale o Addons 0.6.0 uma vez no cliente e no servidor com EasyVip 1.6.0 no servidor. O EasyVip instala [vip-menus.json](vip-menus.json) em `config/easyvip/` se ainda não existir. O Addons ignora cópias antigas de `menus/services/easyvip.json` sem apagá-las. A mudança é restrita à aba e às 16 telas da Central VIP. Os outros serviços e as personalizações do treinador seguem independentes. O atalho anterior e os comandos legados continuam disponíveis quando a Central avançada estiver indisponível.
+Instale a mesma versão do Addons uma vez no cliente e no servidor com EasyVip 1.6.0 no servidor. O EasyVip instala [vip-menus.json](vip-menus.json) em `config/easyvip/` se ainda não existir. O Addons ignora cópias antigas de `menus/services/easyvip.json` sem apagá-las. A mudança é restrita à aba e às 16 telas da Central VIP. Os outros serviços e as personalizações do treinador seguem independentes. O atalho anterior e os comandos legados continuam disponíveis quando a Central avançada estiver indisponível.
 
 1. Faça uma cópia do arquivo externo e edite somente `config/easyvip/vip-menus.json` no servidor. Salve em UTF-8. Mantenha o modelo anterior para reversão.
 2. Use `/easyvip menus validate` para validar sem aplicar. No console, omita a barra. Dentro do jogo é necessário estar autenticado e ter acesso a `easyvip.use` e `easyvip.admin`.
