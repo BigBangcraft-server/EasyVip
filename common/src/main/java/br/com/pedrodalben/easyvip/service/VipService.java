@@ -29,6 +29,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class VipService {
+    public static java.util.function.BiPredicate<ServerPlayer, EasyVipConfig.VipTierDefinition>
+            activationDelivery = (player, tier) -> false;
 
     private static final Pattern SCRIPT_VARIABLE_ASSIGNMENT = Pattern.compile("^\\$([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)$");
 
@@ -231,6 +233,9 @@ public final class VipService {
             delivered &= executeServerCommandList(server, uuid, player, playerName, tierDef.commands.activate, ctx, source + "_commands");
         }
 
+        if (delivered && player != null && !tierDef.activationKit.isBlank()) {
+            delivered = activationDelivery.test(player, tierDef);
+        }
         if (delivered && player != null && messageTemplate != null && !messageTemplate.isEmpty()) {
             player.sendSystemMessage(Component.literal(
                     ActionExecutor.resolvePlaceholders(EasyVipConfig.messages.prefix + messageTemplate, ctx)

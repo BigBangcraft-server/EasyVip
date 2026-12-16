@@ -69,4 +69,16 @@ class CentralPlanTest {
         assertEquals(1,IntStream.range(0,100).parallel().filter(i -> review.consume()).count());
         assertFalse(review.consume());
     }
+
+    @Test void activationRequiresExactContentsAndZeroInterval() {
+        var benefits = JsonParser.parseString("""
+            {"kits":[{"comando":"mare_ativacao","horas":0,"itens":[{"item":"minecraft:diamond","quantidade":8}]}]}
+            """).getAsJsonObject();
+        var items = Map.of("minecraft:diamond",8);
+        assertTrue(CentralPlan.matches(benefits,"mare_ativacao",0L,items));
+        assertFalse(CentralPlan.matches(benefits,"mare_ativacao",86400000L,items));
+        assertFalse(CentralPlan.matches(benefits,"mare_ativacao",0L,Map.of("minecraft:diamond",7)));
+        benefits.getAsJsonArray("kits").get(0).getAsJsonObject().addProperty("comando","mare_diario");
+        assertFalse(CentralPlan.matches(benefits,"mare_diario",0L,items));
+    }
 }

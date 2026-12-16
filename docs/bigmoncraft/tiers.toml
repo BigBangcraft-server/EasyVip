@@ -1,0 +1,53 @@
+[vips.bmc_vip_mare_v1]
+activation_kit = "mare_ativacao"
+activation_stacks = 36
+display_name = "Maré"
+description = "Sufixo [Maré], 5 homes, ativação automática, diário e semanal."
+color = "aqua"
+priority = 10
+default_duration = "30d"
+allow_stacking = false
+activation_mode = "deny"
+luckperms_group = "bmc_vip_mare_v1"
+activation_items = []
+activation_min_free_slots = 0
+
+[vips.bmc_vip_mare_v1.commands]
+activate = []
+expire = []
+
+[vips.bmc_vip_farol_v1]
+activation_kit = "farol_ativacao"
+activation_stacks = 39
+display_name = "Farol"
+description = "Sufixo [Farol], 10 homes, ativação automática, diário e semanal."
+color = "gold"
+priority = 20
+default_duration = "30d"
+allow_stacking = false
+activation_mode = "deny"
+luckperms_group = "bmc_vip_farol_v1"
+activation_items = []
+activation_min_free_slots = 0
+
+[vips.bmc_vip_farol_v1.commands]
+activate = []
+expire = []
+
+[vips.bmc_vip_aurora_v1]
+activation_kit = "aurora_ativacao"
+activation_stacks = 46
+display_name = "Aurora"
+description = "Sufixo [Aurora], 20 homes, ativação automática, diário e semanal."
+color = "light_purple"
+priority = 30
+default_duration = "30d"
+allow_stacking = false
+activation_mode = "deny"
+luckperms_group = "bmc_vip_aurora_v1"
+activation_items = []
+activation_min_free_slots = 0
+
+[vips.bmc_vip_aurora_v1.commands]
+activate = []
+expire = []

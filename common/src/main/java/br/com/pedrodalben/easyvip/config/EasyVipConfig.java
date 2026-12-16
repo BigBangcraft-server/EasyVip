@@ -387,6 +387,8 @@ public final class EasyVipConfig {
         public final VipMessagesConfig messages = new VipMessagesConfig();
         public String luckpermsGroup;
         public int activationMinFreeSlots;
+        public String activationKit = "";
+        public int activationStacks;
         public final VipCommandsConfig commands = new VipCommandsConfig();
         public final List<VipActivationItemDefinition> activationItems = new ArrayList<>();
         public List<Map<String, Object>> actionsOnActivate = new ArrayList<>();
@@ -494,6 +496,8 @@ public final class EasyVipConfig {
             }
 
             def.luckpermsGroup = getString(vipData, "luckperms_group", def.id);
+            def.activationKit = getString(vipData, "activation_kit", "").trim();
+            def.activationStacks = getInt(vipData, "activation_stacks", 0);
             def.activationMinFreeSlots = Math.clamp(getInt(vipData, "activation_min_free_slots", 0), 0, 36);
             Map<String, Object> commandsData = asMap(vipData.get("commands"));
             if (commandsData != null) {
@@ -537,6 +541,8 @@ public final class EasyVipConfig {
             def.maxStackDurationSeconds = getLong(tierData, "max_stack_duration_seconds", 0);
             def.color = getString(tierData, "color", "white");
             def.luckpermsGroup = getString(tierData, "luckperms_group", def.id);
+            def.activationKit = getString(tierData, "activation_kit", "").trim();
+            def.activationStacks = getInt(tierData, "activation_stacks", 0);
             def.activationMinFreeSlots = Math.clamp(getInt(tierData, "activation_min_free_slots", 0), 0, 36);
             def.actionsOnActivate = getActionList(tierData, "actions_on_activate");
             def.actionsOnExpire = getActionList(tierData, "actions_on_expire");
@@ -773,6 +779,10 @@ public final class EasyVipConfig {
         }
 
         if (def.luckpermsGroup != null && !def.id.equals(def.luckpermsGroup)) tier.put("luckperms_group", def.luckpermsGroup);
+        if (!def.activationKit.isBlank()) {
+            tier.put("activation_kit", def.activationKit);
+            tier.put("activation_stacks", def.activationStacks);
+        }
         if (def.activationMinFreeSlots > 0) tier.put("activation_min_free_slots", def.activationMinFreeSlots);
         Map<String, Object> commandsMap = new LinkedHashMap<>();
         if (def.commands != null) {

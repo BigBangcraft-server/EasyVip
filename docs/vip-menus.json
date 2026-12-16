@@ -23,7 +23,7 @@
       "name": "Conheça os VIPs",
       "icon": "minecraft:nether_star",
       "lines": [
-        "Explore os dois kits de cada plano antes de comprar."
+        "Explore os três kits de cada plano antes de comprar."
       ]
     },
     "kits": {
@@ -75,7 +75,7 @@
       "name": "Planos simultâneos",
       "icon": "minecraft:clock",
       "lines": [
-        "Os prazos correm juntos. Cada plano válido libera seus dois kits.",
+        "Os prazos correm juntos. Cada plano válido libera seus dois kits periódicos.",
         "Sem bônus de combate ou de terrenos. A compra não libera a entrada."
       ]
     },
@@ -150,6 +150,11 @@
           "columns": 1,
           "highlight": true,
           "lines": 4
+        },
+        {
+          "slots": [3],
+          "columns": 1,
+          "lines": 3
         },
         {
           "slots": [1],

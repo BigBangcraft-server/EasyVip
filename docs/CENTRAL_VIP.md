@@ -74,3 +74,13 @@ A segurança depende do proxy, da autenticação da sessão, da máquina do joga
 Primeiro homologar a loja e os contratos assinados. Fazer backup dos bancos, JARs, perfis, configurações e dados de kits. Instalar o Essentials e o EasyVip no backend de homologação, distribuir o mesmo Addons ao cliente e ao servidor e testar através do proxy. Validar o acesso de visitante e de cada plano, simultaneidade, expiração aberta, renovação, inventário cheio, reconexão, retirada pelo comando e pelo menu, troca de preço e documentos, falhas de rede, Pix em ambiente de teste, revogação e ativação única. Comparar o histórico de duas identidades. Testar Dungeon, Ginásios e atalhos personalizados. Só publicar depois de aprovação.
 
 Para desativar a interface, desligar `enabled` no JSON e reiniciar. Para retirar a versão, restaurar os JARs do Addons em conjunto, depois EasyVip e Essentials. Manter as rotas da loja até não haver clientes dependentes. Não restaurar um banco antigo sobre pedidos, baixas ou retiradas posteriores ao backup. Conciliar pendências e confirmar o fluxo anterior por comandos.
+
+## BigMonCraft • ativação automática em Fabric 1.6.1
+
+Os arquivos de referência estão em [bigmoncraft](bigmoncraft/README.md). Instale tiers.toml, messages.toml e vip-menus.json em config/easyvip e kits.json em world/serverconfig/bigbangessentials. Mantenha vip-central.json com apenas os IDs periódicos. O cartão 3 de plan abre a prévia paginada de ativação.
+
+O campo activation_kit aponta para um kit protegido com sufixo _ativacao e intervalo zero. activation_stacks conta as entradas físicas após dividir pilhas. Uma divergência impede a entrega automática. Ao modificar uma composição, atualize também o catálogo assinado da loja. Não conceda a permissão de retirada manual desses três kits. A picareta de diamante do Aurora recebe Eficiência IV na cópia exibida e entregue pelo EasyVip.
+
+A chave pessoal da loja estende o plano comprado em 30 dias ou inicia um novo período se já expirou. Outros planos mantêm seus prazos. A política administrativa deny do tiers.toml é independente das compras. Cada item de pedido fornece uma entrega, inclusive na renovação. A fila SQL aguarda o jogador autenticado. Uma interrupção durante o envio exige conferir o estado review em easyvip_paid_vip_activations e o inventário antes de compensar. Não reenvie automaticamente.
+
+As chaves de Raid entram primeiro. O excedente da ativação cai aos pés do jogador e pode ser perdido. Os periódicos exigem espaço para o lote completo. O Ticket de Expedição diário é trocado pela chave pessoal da Dungeon usando o item na mão principal após liberar o Farol. O VIP não dispensa os requisitos de acesso.

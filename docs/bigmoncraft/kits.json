@@ -1,0 +1,880 @@
+{
+  "_configVersion": 2,
+  "_configVersion_comment": "DO NOT MODIFY: This field is used by BigBangEssentials for automatic config updates. Changing this may cause config corruption.",
+  "menu": {
+    "enabled": true,
+    "fallbackToChatIfMenuFails": true,
+    "autoRefreshOpenMenus": true,
+    "menuId": "kits_menu"
+  },
+  "kits": [
+    {
+      "name": "ruinas",
+      "displayName": "Kit das Ruínas",
+      "cooldownHours": -1,
+      "maxUses": 1,
+      "items": [
+        {
+          "item": "minecraft:bread",
+          "count": 12
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 12
+        },
+        {
+          "item": "cobblemon:poke_ball",
+          "count": 8
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "mare_diario",
+      "displayName": "Maré • Brisa",
+      "description": "Diário • 24 h",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.mare_diario",
+      "cooldownHours": 24,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:poke_ball",
+          "count": 12
+        },
+        {
+          "item": "cobblemon:great_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 4
+        },
+        {
+          "item": "cobblemon:potion",
+          "count": 4
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 1
+        },
+        {
+          "item": "minecraft:bread",
+          "count": 16
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 16
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 8
+        },
+        {
+          "item": "bigminecraftaddons:ticket_de_expedicao",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "mare",
+      "displayName": "Maré • Enseada",
+      "description": "Semanal • 7 dias",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.mare",
+      "cooldownHours": 168,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:hyper_potion",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 4
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 32
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 16
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "cobblefurnies:statue_pikachu",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_3",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "mare_ativacao",
+      "displayName": "Maré • Expedição Maré",
+      "description": "Entrega automática por ativação",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.mare_ativacao",
+      "cooldownHours": 0,
+      "maxUses": 1,
+      "items": [
+        {
+          "item": "bigminecraftaddons:raid_key_1",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_2",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_3",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_4",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_5",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_6",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_7",
+          "count": 1
+        },
+        {
+          "item": "cobblemon:poke_ball",
+          "count": 64
+        },
+        {
+          "item": "cobblemon:great_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:net_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:potion",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "item": "sophisticatedbackpacks:backpack",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_pickaxe",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_axe",
+          "count": 1
+        },
+        {
+          "item": "cobblemon-cards:leather_binder",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_pikachu",
+          "count": 1
+        },
+        {
+          "item": "elevatorid:elevator_blue",
+          "count": 2
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 16
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4
+        },
+        {
+          "item": "minecraft:saddle",
+          "count": 1
+        },
+        {
+          "item": "minecraft:name_tag",
+          "count": 2
+        },
+        {
+          "item": "minecraft:lead",
+          "count": 2
+        },
+        {
+          "item": "minecraft:bread",
+          "count": 64
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 64
+        },
+        {
+          "item": "minecraft:oak_log",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 32
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 16
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 32
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 8
+        },
+        {
+          "item": "minecraft:lapis_block",
+          "count": 4
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "farol_diario",
+      "displayName": "Farol • Poente",
+      "description": "Diário • 24 h",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.farol_diario",
+      "cooldownHours": 24,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:great_ball",
+          "count": 12
+        },
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 4
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 4
+        },
+        {
+          "item": "cobblemon:super_potion",
+          "count": 4
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 2
+        },
+        {
+          "item": "minecraft:bread",
+          "count": 32
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 32
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 16
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 8
+        },
+        {
+          "item": "bigminecraftaddons:ticket_de_expedicao",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "farol",
+      "displayName": "Farol • Mirante",
+      "description": "Semanal • 7 dias",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.farol",
+      "cooldownHours": 168,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:hyper_potion",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 8
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        },
+        {
+          "item": "cobblefurnies:statue_pikachu",
+          "count": 2
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_4",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "farol_ativacao",
+      "displayName": "Farol • Expedição Farol",
+      "description": "Entrega automática por ativação",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.farol_ativacao",
+      "cooldownHours": 0,
+      "maxUses": 1,
+      "items": [
+        {
+          "item": "bigminecraftaddons:raid_key_1",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_2",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_3",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_4",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_5",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_6",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_7",
+          "count": 1
+        },
+        {
+          "item": "cobblemon:great_ball",
+          "count": 64
+        },
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 48
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:net_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:timer_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:super_potion",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 8
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 16
+        },
+        {
+          "item": "sophisticatedbackpacks:iron_backpack",
+          "count": 1
+        },
+        {
+          "item": "sophisticatedbackpacks:crafting_upgrade",
+          "count": 1
+        },
+        {
+          "item": "constructionwand:iron_wand",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond_pickaxe",
+          "count": 1
+        },
+        {
+          "item": "cobblemon-cards:iron_binder",
+          "count": 1
+        },
+        {
+          "item": "cobblemon-cards:holo_projector",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_charmander",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_squirtle",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_bulbasaur",
+          "count": 1
+        },
+        {
+          "item": "elevatorid:elevator_blue",
+          "count": 4
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 32
+        },
+        {
+          "item": "minecraft:ancient_debris",
+          "count": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 8
+        },
+        {
+          "item": "minecraft:bread",
+          "count": 64
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 64
+        },
+        {
+          "item": "minecraft:oak_log",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 32
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 64
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 16
+        },
+        {
+          "item": "minecraft:lapis_block",
+          "count": 8
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "aurora_diario",
+      "displayName": "Aurora • Crepúsculo",
+      "description": "Diário • 24 h",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.aurora_diario",
+      "cooldownHours": 24,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 8
+        },
+        {
+          "item": "cobblemon:hyper_potion",
+          "count": 6
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 4
+        },
+        {
+          "item": "minecraft:bread",
+          "count": 64
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 32
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 16
+        },
+        {
+          "item": "bigminecraftaddons:ticket_de_expedicao",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "aurora",
+      "displayName": "Aurora • Observatório",
+      "description": "Semanal • 7 dias",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.aurora",
+      "cooldownHours": 168,
+      "maxUses": -1,
+      "items": [
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 48
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:hyper_potion",
+          "count": 24
+        },
+        {
+          "item": "cobblemon:revive",
+          "count": 12
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "item": "cobblefurnies:statue_pikachu",
+          "count": 3
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_5",
+          "count": 1
+        }
+      ],
+      "commands": []
+    },
+    {
+      "name": "aurora_ativacao",
+      "displayName": "Aurora • Expedição Aurora",
+      "description": "Entrega automática por ativação",
+      "enabled": true,
+      "permission": "bigbangessentials.kits.aurora_ativacao",
+      "cooldownHours": 0,
+      "maxUses": 1,
+      "items": [
+        {
+          "item": "bigminecraftaddons:raid_key_1",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_2",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_3",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_4",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_5",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_6",
+          "count": 1
+        },
+        {
+          "item": "bigminecraftaddons:raid_key_7",
+          "count": 1
+        },
+        {
+          "item": "cobblemon:ultra_ball",
+          "count": 64
+        },
+        {
+          "item": "cobblemon:quick_ball",
+          "count": 64
+        },
+        {
+          "item": "cobblemon:dusk_ball",
+          "count": 48
+        },
+        {
+          "item": "cobblemon:timer_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:net_ball",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:lure_ball",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:hyper_potion",
+          "count": 32
+        },
+        {
+          "item": "cobblemon:full_restore",
+          "count": 16
+        },
+        {
+          "item": "cobblemon:max_revive",
+          "count": 8
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 16
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 32
+        },
+        {
+          "item": "sophisticatedbackpacks:gold_backpack",
+          "count": 1
+        },
+        {
+          "item": "sophisticatedbackpacks:crafting_upgrade",
+          "count": 1
+        },
+        {
+          "item": "sophisticatedbackpacks:pickup_upgrade",
+          "count": 1
+        },
+        {
+          "item": "constructionwand:diamond_wand",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond_pickaxe",
+          "count": 1
+        },
+        {
+          "item": "waystones:waystone",
+          "count": 1
+        },
+        {
+          "item": "waystones:warp_stone",
+          "count": 1
+        },
+        {
+          "item": "cobblemon-cards:diamond_binder",
+          "count": 1
+        },
+        {
+          "item": "cobblemon-cards:advanced_holo_projector",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_pikachu",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_charmander",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_squirtle",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_bulbasaur",
+          "count": 1
+        },
+        {
+          "item": "cobblefurnies:statue_ancient",
+          "count": 1
+        },
+        {
+          "item": "elevatorid:elevator_blue",
+          "count": 8
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 64
+        },
+        {
+          "item": "minecraft:ancient_debris",
+          "count": 4
+        },
+        {
+          "item": "minecraft:torch",
+          "count": 64
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 64
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 64
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 32
+        },
+        {
+          "item": "minecraft:lapis_block",
+          "count": 16
+        }
+      ],
+      "commands": []
+    }
+  ],
+  "inventoryOnlyKits": [
+    "mare_diario",
+    "mare",
+    "mare_ativacao",
+    "farol_diario",
+    "farol",
+    "farol_ativacao",
+    "aurora_diario",
+    "aurora",
+    "aurora_ativacao"
+  ]
+}

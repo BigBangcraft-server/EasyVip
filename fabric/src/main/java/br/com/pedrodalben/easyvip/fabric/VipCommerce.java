@@ -227,7 +227,8 @@ final class VipCommerce {
     private void activate(String id,JsonObject info) {
         var p=page("activation","Confirmar ativação",()->order(id,false));
         p.add(0,Items.BOOK,product(info),null,"A ativação inicia ou estende a validade.",
-                "Planos diferentes correm ao mesmo tempo e acumulam kits.");
+                "Planos diferentes correm ao mesmo tempo e acumulam kits.",
+                "Esvazie o inventário. O excedente cai no chão mesmo com ele vazio.");
         p.add(1,Items.EMERALD,"Confirmar ativação",()->s.work(()->shop.activation(id),code->{
             var before=s.player.containerMenu;
             KeyService.redeemKeyAsync(s.player,code,true).whenCompleteAsync((result,error)->{

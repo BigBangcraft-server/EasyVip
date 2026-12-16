@@ -64,7 +64,7 @@ public record CentralPlan(String sku, String tier, String icon, int color, List<
                 var stack = value.getAsJsonObject();
                 advertised.merge(text(stack,"item"), stack.get("quantidade").getAsInt(), Math::addExact);
             }
-            return millis > 0 && Math.multiplyExact(kit.get("horas").getAsLong(), 3600000L) == millis && items.equals(advertised);
+            return (id.endsWith("_ativacao") ? millis == 0 : millis > 0) && Math.multiplyExact(kit.get("horas").getAsLong(), 3600000L) == millis && items.equals(advertised);
         }
         return false;
     }

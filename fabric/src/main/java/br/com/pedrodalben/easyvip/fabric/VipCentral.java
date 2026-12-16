@@ -293,7 +293,9 @@ final class VipCentral {
             text(offer.getAsJsonObject("benefits"),"homes")+" homes";
     }
     boolean consistent(CentralPlan plan,JsonObject offer) {
-        return offer!=null && plan.kits().stream().allMatch(id->VipKits.get(player,id).matches(offer));
+        String activation = VipKits.activation(plan);
+        return offer!=null && (activation.isBlank() || VipKits.get(player,activation).matches(offer))
+                && plan.kits().stream().allMatch(id->VipKits.get(player,id).matches(offer));
     }
     void home() {
         var active=owned();
@@ -365,6 +367,13 @@ final class VipCentral {
         p.add(0,icon(plan),"VIP "+plan.name(),null,benefits(offer),"Sufixo ["+plan.name()+"]",
                 owns(plan)?"Vence em "+date(expires.get(plan.tier())):"Prazo a partir da ativação");
         p.decorate(0,plan.color(),0);
+        String activation = VipKits.activation(plan);
+        if (!activation.isBlank()) {
+            p.add(3,Items.ENDER_CHEST,"Ativação · 30 dias",()->preview(plan,activation,0,here),
+                    "Esvazie o inventário. Excedente cai no chão!",
+                    "FTB Chunks · 32 base, 64 por equipe, 0 forçados",
+                    "Diário · use o ticket na mão principal no Farol");
+        }
         int i=0;
         for (String id:plan.kits()) {
             VipKits.Kit kit=VipKits.get(player,id);
@@ -386,9 +395,11 @@ final class VipCentral {
         var offer=plan.offer(catalog);
         if (kit.items().isEmpty() || offer!=null && !kit.matches(offer)) { error("Conteúdo em atualização"); return; }
         var p=page("preview",plan.name()+" / "+kitName(plan,id),back);
-        p.add(0,Items.CLOCK,"A cada "+kit.interval()/3600000L+" h",null,owns(plan)?"Retire em Meus kits":"Requer VIP "+plan.name());
+        if (id.equals(VipKits.activation(plan))) {
+            p.add(0,Items.ENDER_CHEST,"Automático por ativação",null,"O excedente cai no chão.");
+        } else p.add(0,Items.CLOCK,"A cada "+kit.interval()/3600000L+" h",null,owns(plan)?"Retire em Meus kits":"Requer VIP "+plan.name());
         int first=index*36;
-        for(int j=0;j<36 && first+j<kit.items().size();j++) p.preview(9+j,kit.items().get(first+j));
+        for(int j=0;j<36 && first+j<kit.items().size();j++) p.preview(9+j,VipKits.prepared(player,id,kit.items().get(first+j)));
         if (kit.items().size()>36) p.paginate(index+1,index>0?()->preview(plan,id,index-1,back):null,
                 first+36<kit.items().size()?()->preview(plan,id,index+1,back):null);
         p.open();
