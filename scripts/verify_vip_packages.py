@@ -21,14 +21,16 @@ def check_addons(jar):
     for name in jar.namelist():
         path = name.lower()
         require(not path.endswith((".jar", ".zip", ".toml", ".env", ".pem", ".key", ".sql",
-                                   "vip-central.json", "kits.json")), f"Arquivo indevido no Addons — {name}")
+                                   "vip-central.json", "vip-menus.json", "services/easyvip.json", "kits.json")), f"Arquivo indevido no Addons — {name}")
         if name.endswith(".class"):
             require(name.startswith(ROOT), f"Classe externa no Addons — {name}")
             code = jar.read(name)
             require(b"br/com/pedrodalben/easyvip/" not in code and
                     b"br.com.pedrodalben.easyvip." not in code,
                     f"Dependência do EasyVip no Addons — {name}")
-    require(b"vip_action_v2" in jar.read(ROOT + "menu/VipWire.class"), "Protocolo incompatível")
+    require(b"vip_action_v3" in jar.read(ROOT + "menu/VipWire.class")
+            and b"vip_tab_v1" in jar.read(ROOT + "menu/VipWire$Tab.class")
+            and b"vip_layout" in jar.read(ROOT + "menu/ServiceMenu.class"), "Protocolo incompatível")
     require(b"https://bigbangcraft.com.br/api/v1/minecraft/vip/display" in
             jar.read(ROOT + "client/screen/VipPrivateView.class"), "URL de apresentação incorreta")
 
@@ -53,6 +55,10 @@ def inspect_package(path, server):
                         check_addons(jar)
                 else:
                     require(manifest.get("environment") == "server", f"{mod} precisa ser exclusivo do servidor")
+                if mod == "easyvip":
+                    require(json.loads(jar.read("vip-menus.json"))["schema"] == 1
+                            and b"listenV3" in jar.read("br/com/pedrodalben/easyvip/fabric/VipCentral.class"),
+                            "EasyVip incompatível com a configuração de menus")
                 found[mod] = data
     require(set(found) == expected, f"Mods ausentes em {path} — {sorted(expected - set(found))}")
     return found[ADDONS]

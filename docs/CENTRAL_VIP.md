@@ -13,7 +13,7 @@ Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e
 
 ## Instalação e contrato
 
-Usar Fabric 1.21.1, Java 21 e Addons 0.5.1 com `service_v1` e `vip_action_v2` dos dois lados. EasyVip 1.5.1 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
+Usar Fabric 1.21.1, Java 21 e Addons 0.6.0 com `service_v1`, `vip_tab_v1` e `vip_action_v3` dos dois lados. EasyVip 1.6.0 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
 
 O primeiro início nesse servidor instala [vip-central.json](vip-central.json) em `config/easyvip`, se ausente. Edite somente o arquivo externo e reinicie para aplicar. `enabled` controla a Central e `alias` controla a tentativa de registrar `/vips`. O menu principal usa `/easyvip central`. Sem a ponte, usar o catálogo e os comandos tradicionais. Clientes com interface antiga devem ser atualizados junto com o servidor.
 
@@ -21,6 +21,34 @@ O primeiro início nesse servidor instala [vip-central.json](vip-central.json) e
 2. A loja assina preço, dias, homes, kits e documentos. A lista é compartilhada por até 60 segundos. O servidor relê a oferta na compra e a loja verifica a revisão no aceite. Não altere os SKUs para contornar uma divergência de itens. Corrija a origem e reabra a Central.
 3. A ponte lê cópias de ItemStack, permissão e tempos em milissegundos. A retirada usa o KitManager no servidor, inclusive pelo comando tradicional. A Central relê os VIPs, compara o conteúdo, confirma espaço total e persiste a retirada antes de aplicar os slots. Sem loja, o resgate de kits válidos continua disponível. Sem Essentials compatível, não há prévia, compra nem retirada pela Central.
 4. A confirmação usa o registro de pedidos existente e um identificador por revisão. O pagamento é verificado a cada 15 segundos enquanto os detalhes estão abertos. Um resultado ambíguo exige conciliação por pedido. Não reemita uma chave nem remova o prazo de um kit sem conferir os registros e o inventário persistido. Uma queda entre salvar o prazo e gravar os dados do jogador pode exigir correção manual.
+
+## Editar a Central sem atualizar o modpack
+
+Instale o Addons 0.6.0 uma vez no cliente e no servidor com EasyVip 1.6.0 no servidor. O EasyVip instala [vip-menus.json](vip-menus.json) em `config/easyvip/` se ainda não existir. O Addons ignora cópias antigas de `menus/services/easyvip.json` sem apagá-las. A mudança é restrita à aba e às 16 telas da Central VIP. Os outros serviços e as personalizações do treinador seguem independentes. O atalho anterior e os comandos legados continuam disponíveis quando a Central avançada estiver indisponível.
+
+1. Faça uma cópia do arquivo externo e edite somente `config/easyvip/vip-menus.json` no servidor. Salve em UTF-8. Mantenha o modelo anterior para reversão.
+2. Use `/easyvip menus validate` para validar sem aplicar. No console, omita a barra. Dentro do jogo é necessário estar autenticado e ter acesso a `easyvip.use` e `easyvip.admin`.
+3. Use `/easyvip menus reload` para ler de novo e aplicar. O servidor troca o conjunto inteiro de uma vez, atualiza a aba na conexão e fecha as páginas VIP antigas. Abra B novamente para ver a nova aba. Nenhum jogador precisa reconectar. Uma operação já aceita pode terminar depois da recarga. Consulte Minhas compras antes de repetir uma compra.
+4. Se a validação falhar, a versão ativa e as telas abertas permanecem iguais. Corrija o arquivo ou restaure a cópia e recarregue. Se o arquivo for inválido no início do servidor, o EasyVip usa o modelo interno sem sobrescrever a edição. Mesmo após uma validação bem-sucedida, confira a leitura em escala pequena.
+
+| Campo | O que editar |
+|---|---|
+| `tab` | Nome, ícone e posição da aba. O primeiro índice é 0. Uma aba personalizada com ID `vips` é preservada. |
+| `title`, `icon`, `theme`, `accent` | Caminho do cabeçalho, item registrado, tema `classic` ou `christmas` e cor `#RRGGBB`. A página pode sobrescrever os três últimos. |
+| `labels` | Voltar, Central, Fechar, Anterior, Próximo, ampliar QR e dica do campo de e-mail. Use textos curtos. |
+| `cards` | Nome, ícone e até três linhas dos atalhos e textos de ajuda listados no modelo. A ação de cada cartão é fixa no servidor. |
+| `pages` | Título em `caption`, exceto nos detalhes de plano e prévia, que exibem o nome real. `groups` define seções em ordem, com `heading`, `slots`, `columns` de 1 a 4, `lines` de 0 a 6 e `highlight`. A página define colunas e linhas padrão para cartões avulsos. |
+
+Para colocar as compras antes dos kits e usar duas colunas, ajuste o segundo grupo de `pages.home.groups` para `{"slots":[2,1,3,4],"columns":2}`. Na página inicial, 0 contém o resumo, 1 a 4 são os atalhos, 9 a 11 os planos e 20 a 21 o aviso e a atualização. Os números identificam os cartões daquela página. Não os repita. Cartões não agrupados continuam acessíveis abaixo das seções. Ações de navegação e paginação ficam no cabeçalho ou rodapé.
+
+O arquivo aceita até 64 KiB, apenas campos conhecidos, textos literais e itens do registro. Não aceita comandos, links, scripts, arquivos remotos ou ações arbitrárias. Preços, oferta, itens, prazos, permissões, avisos obrigatórios e confirmações financeiras continuam a cargo do servidor e da loja. O arquivo de apresentação não altera o mapeamento comercial de `vip-central.json`. Novas ações exigem código no servidor. Um novo tipo de componente ou protocolo pode exigir atualizar o Addons novamente.
+
+## Como a página e a resposta trafegam
+
+1. O Addons anuncia suporte pela conexão e envia o hash do verificador local. O EasyVip manda apenas o rótulo, o ícone e a posição da aba em `vip_tab_v1`. A entrada usa um comando fixo da Central.
+2. Para cada abertura o EasyVip monta a página com os dados do jogador. O pacote `service_v1` contém em `vip_layout` só o visual da página atual, de até 8 KiB. O Addons valida o formato e desenha o que recebeu em memória. Um layout inválido bloqueia os controles.
+3. Nas telas privadas a loja protege os cartões e as ações, a posição de retorno, a paginação e um resumo SHA-256 da identificação, do título e do visual da página. O Addons confere esses dados na resposta HTTPS antes de permitir interações. A autenticidade vem da proteção da loja e do canal HTTPS. O resumo serve para detectar diferenças. Os itens privados ficam vazios na sincronização do inventário.
+4. No canal `vip_action_v3` o clique devolve um identificador aleatório de uso único. Só o envio do formulário acrescenta o contato cifrado. O servidor localiza a ação na tela atual, vinculada à conexão e à versão ativa do modelo. A autorização segue as [orientações da OWASP para transações](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html).
 
 ## O que o cliente pode fazer
 
