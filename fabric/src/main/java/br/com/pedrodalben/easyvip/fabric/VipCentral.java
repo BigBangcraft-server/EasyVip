@@ -26,6 +26,9 @@ import net.minecraft.world.item.*;
 import static br.com.pedrodalben.easyvip.webstore.CentralShop.text;
 
 final class VipCentral {
+    private static CentralMenus current;
+    private static BiConsumer<ServerPlayer,String> sendTab;
+    final CentralMenus menus;
     static List<CentralPlan> plans = List.of();
     // Respawning replaces ServerPlayer. Only the display handshake and open limit survive it.
     private static final Map<ServerGamePacketListenerImpl,String> clients = new IdentityHashMap<>();
@@ -45,6 +48,30 @@ final class VipCentral {
     private Map<String,Long> expires = Map.of();
     private int operation;
 
+    private static Path menuFile(MinecraftServer server) {
+        return server.getServerDirectory().resolve("config/easyvip/vip-menus.json");
+    }
+
+    private static boolean knownItem(String id) {
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id));
+    }
+
+    private static CentralMenus initialMenus(MinecraftServer server) throws java.io.IOException {
+        Path file = menuFile(server);
+        if (Files.notExists(file)) {
+            try (var in = VipCentral.class.getResourceAsStream("/vip-menus.json")) {
+                Files.copy(Objects.requireNonNull(in), file);
+            }
+        }
+        try {
+            return CentralMenus.load(file, VipCentral::knownItem);
+        } catch (java.io.IOException | IllegalArgumentException invalid) {
+            System.err.println("[EasyVip] vip-menus.json inválido. Usando o modelo interno. Confira /easyvip menus validate.");
+            return CentralMenus.load(VipCentral.class.getResourceAsStream("/vip-menus.json"), VipCentral::knownItem);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     static void start(MinecraftServer server) {
         stop();
         if (!"bigmoncraft".equals(EasyVipConfig.fulfillment.serverId)) return;
@@ -59,7 +86,9 @@ final class VipCentral {
             if (!config.get("enabled").getAsBoolean() || !"bigmoncraft".equals(text(config,"server"))) return;
             var list = CentralPlan.parse(config.getAsJsonArray("plans"));
             VipKits.bind(list);
-            Class.forName("com.pedrodalben.bigminecraftaddons.menu.VipWire").getMethod("listenV2",BiConsumer.class)
+            current = initialMenus(server);
+            sendTab = (BiConsumer<ServerPlayer,String>) Class.forName("com.pedrodalben.bigminecraftaddons.menu.VipWire")
+                .getMethod("listenV3",BiConsumer.class)
                 .invoke(null,(BiConsumer<ServerPlayer,String>)VipCentral::message);
             alias = config.has("alias") && config.get("alias").getAsBoolean();
             pool = new ThreadPoolExecutor(3,3,0L,TimeUnit.SECONDS,new ArrayBlockingQueue<>(48),
@@ -74,6 +103,7 @@ final class VipCentral {
     static void stop() {
         if (pool != null) pool.shutdownNow();
         clients.keySet().forEach(connection -> ShopService.privateDisplay(connection.getPlayer().getUUID(),false));
+        current = null; sendTab = null;
         clients.clear(); lastOpen.clear(); plans = List.of(); cached = null; loading = null; alias=false;
     }
 
@@ -87,6 +117,7 @@ final class VipCentral {
             if (input.length() == 64 && input.matches("[0-9a-f]{64}")) {
                 clients.put(p.connection,input);
                 ShopService.privateDisplay(p.getUUID(),true);
+                sendTab.accept(p, current.tab());
             }
             return;
         }
@@ -96,7 +127,43 @@ final class VipCentral {
     static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("easyvip").then(Commands.literal("central")
                 .requires(src -> !plans.isEmpty() && allowed(src)).executes(ctx -> open(ctx.getSource().getPlayerOrException()))));
+        dispatcher.register(Commands.literal("easyvip").then(Commands.literal("menus")
+                .requires(src -> !plans.isEmpty() && managesMenus(src))
+                .then(Commands.literal("validate").executes(ctx -> reloadMenus(ctx.getSource(), false)))
+                .then(Commands.literal("reload").executes(ctx -> reloadMenus(ctx.getSource(), true)))));
         registerAlias(dispatcher);
+    }
+
+    private static boolean managesMenus(CommandSourceStack src) {
+        if (src.getEntity() instanceof ServerPlayer player)
+            return PermissionBridge.hasPermission(player, "easyvip.admin");
+        return src.getEntity() == null && src.hasPermission(4);
+    }
+
+    private static int reloadMenus(CommandSourceStack src, boolean apply) {
+        if (!managesMenus(src) || plans.isEmpty() ||
+                src.getEntity() instanceof ServerPlayer p && ShopCommands.authentication(p) == null) return 0;
+        MinecraftServer server = src.getServer();
+        CentralMenus next;
+        try {
+            next = CentralMenus.load(menuFile(server), VipCentral::knownItem);
+        } catch (java.io.IOException | IllegalArgumentException e) {
+            String why = e instanceof IllegalArgumentException ? e.getMessage() : "leitura ou sintaxe JSON";
+            src.sendFailure(Component.literal("vip-menus.json inválido (" + why + "). Modelo anterior preservado."));
+            return 0;
+        }
+        if (apply) {
+            current = next;
+            for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                if (online.containerMenu instanceof VipPage.Panel) {
+                    online.closeContainer();
+                    online.sendSystemMessage(Component.literal("Central VIP atualizada. Reabra o menu. Confira pedidos em Minhas compras."));
+                }
+                if (clients.containsKey(online.connection)) sendTab.accept(online, next.tab());
+            }
+        }
+        src.sendSuccess(() -> Component.literal(apply ? "Menus VIP recarregados." : "vip-menus.json válido."), false);
+        return 1;
     }
 
     private static void registerAlias(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -131,13 +198,14 @@ final class VipCentral {
 
     VipCentral(ServerPlayer p) {
         player=p;
+        menus=current;
         server=p.getServer();
         challenge=clients.get(p.connection);
         shop=new CentralShop(p.getUUID(),p.getGameProfile().getName(),ShopCommands.authentication(p));
         commerce=new VipCommerce(this);
     }
     boolean valid() {
-        return !plans.isEmpty() && challenge.equals(clients.get(player.connection)) && player.isAlive() && !player.hasDisconnected()
+        return menus == current && !plans.isEmpty() && challenge.equals(clients.get(player.connection)) && player.isAlive() && !player.hasDisconnected()
                 && server.getPlayerList().getPlayer(shop.owner())==player
                 && shop.auth().equals(ShopCommands.authentication(player))
                 && PermissionBridge.hasPermission(player,"easyvip.use")
@@ -202,8 +270,8 @@ final class VipCentral {
     void error(String note) {
         var page=page("notice","Central VIP",this::home);
         page.add(0,Items.BARRIER,note,null);
-        page.add(1,Items.BOOK,"Minhas compras",commerce::history);
-        page.add(2,Items.COMPASS,"Atualizar",this::reopen);
+        page.configured(1,"history",commerce::history);
+        page.configured(2,"refresh",this::reopen);
         page.open();
     }
     VipPage page(String key,String title,Runnable back) { return new VipPage(this,key,title,back,false); }
@@ -230,7 +298,7 @@ final class VipCentral {
     void home() {
         var active=owned();
         var page=page("home","VIPs",null);
-        if (active.isEmpty()) page.add(0,Items.NETHER_STAR,"Conheça os VIPs",null,"Explore os dois kits de cada plano antes de comprar.");
+        if (active.isEmpty()) page.configured(0,"welcome",null);
         else {
             long count=active.stream().mapToLong(plan -> plan.kits().stream().filter(id -> {
                 var kit=VipKits.get(player,id);
@@ -242,10 +310,10 @@ final class VipCentral {
                     "Vence em "+date(expires.get(main.tier())),"Ver todos os prazos e retirar");
             page.decorate(0,main.color(),expires.get(main.tier()));
         }
-        page.add(1, Items.CHEST,"Meus kits",()->load(()->kits("")));
-        page.add(2, Items.BOOK,"Minhas compras",commerce::history);
-        page.add(3, Items.COMPASS,"Comparar",this::compare);
-        page.add(4, Items.KNOWLEDGE_BOOK,"Como ativar",this::help);
+        page.configured(1,"kits",()->load(()->kits("")));
+        page.configured(2,"history",commerce::history);
+        page.configured(3,"compare",this::compare);
+        page.configured(4,"help",this::help);
         int i=9;
         for (var plan:plans) {
             page.add(i,icon(plan),plan.name()+" · Ver benefícios",()->plan(plan,this::home),benefits(plan.offer(catalog)),
@@ -253,20 +321,16 @@ final class VipCentral {
             page.decorate(i++,plan.color(),0);
         }
         page.add(20,Items.OAK_SIGN,"VIP não libera a whitelist",null,"Planos diferentes acumulam kits. Vale o maior limite de homes.");
-        page.add(21,Items.CLOCK,"Atualizar",this::reopen);
+        page.configured(21,"refresh",this::reopen);
         page.refreshAt=active.stream().mapToLong(p->expires.get(p.tier())).filter(t->t>0).min().orElse(Long.MAX_VALUE);
         page.refresh=()->load(this::home);
         page.open();
     }
     void help() {
         var page=page("help","Como ativar",this::home);
-        page.add(0,Items.BOOK,"Compra no jogo ou no site",commerce::history,
-                "Abra Minhas compras, selecione o pedido entregue e confirme Ativar VIP.",
-                "Seu prazo começa na ativação. Renovar estende o mesmo plano.");
-        page.add(1,Items.NAME_TAG,"Vincular ao site",()->commerce.link(this::help),
-                "Use o código pessoal em Perfis Minecraft antes de comprar no site.");
-        page.add(2,Items.CLOCK,"Planos simultâneos",null,"Os prazos correm juntos. Cada plano válido libera seus dois kits.",
-                "Sem bônus de combate ou de terrenos. A compra não libera a entrada.");
+        page.configured(0,"purchases_help",commerce::history);
+        page.configured(1,"link",()->commerce.link(this::help));
+        page.configured(2,"overlap",null);
         page.open();
     }
 
@@ -310,7 +374,7 @@ final class VipCentral {
             if (ok) for (int j=0;j<Math.min(9,kit.items().size());j++) p.preview(9+9*i+j,kit.items().get(j));
             i++;
         }
-        p.add(27,Items.COMPASS,"Comparar",this::compare);
+        p.configured(27,"compare",this::compare);
         boolean buy=consistent(plan,offer) && WebStoreFulfillmentService.isRunning() && (CentralShop.channel(catalog,"pix") || CentralShop.channel(catalog,"link"));
         p.add(28,Items.EMERALD,buy?(owns(plan)?"Renovar ":"Comprar ")+plan.name():"Compra indisponível",
                 buy?()->commerce.begin(plan,here):null,"VIP não libera a whitelist.");
@@ -363,7 +427,7 @@ final class VipCentral {
                 col+=2;
             }
         }
-        p.add(40,Items.COMPASS,"Verificar novamente",()->load(()->kits("")));
+        p.configured(40,"check_kits",()->load(()->kits("")));
         p.refreshAt=next;
         p.refresh=()->load(()->kits(""));
         p.open();
@@ -384,7 +448,7 @@ final class VipCentral {
             String result=VipKits.give(player,shown.id());
             kits("ok".equals(result)?"Kit "+kitName(plan,shown.id())+" recebido!":result);
         }));
-        p.add(2,Items.BARRIER,"Cancelar",()->kits(""));
+        p.configured(2,"cancel",()->kits(""));
         p.open();
     }
 }

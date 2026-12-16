@@ -48,7 +48,7 @@ final class VipCommerce {
                     review(plan,data,review,back);
                 });
             });
-            form.add(2,Items.BARRIER,"Cancelar",back);
+            form.configured(2,"cancel",back);
             form.open();
         });
     }
@@ -80,7 +80,7 @@ final class VipCommerce {
                 s.work(()->shop.submit(review,channel),order->order(text(order,"order_id"),true));
             });
         }
-        p.add(22,Items.BARRIER,"Cancelar",back);
+        p.configured(22,"cancel",back);
         p.open();
     }
 
@@ -104,7 +104,7 @@ final class VipCommerce {
             p.add(1,Items.COMPASS,"Origem · "+SOURCES[origin],()->{ origin=(origin+1)%ORIGINS.length; history(); });
             p.add(2,Items.CLOCK,period==0?"Todo o período":DAYS[period]+" dias",()->{period=(period+1)%DAYS.length; history();});
             p.add(3,Items.CHEST,product==0?"Todos os planos":plans.get(product-1).name(),()->{product=(product+1)%(plans.size()+1); history();});
-            p.add(4,Items.PAPER,"Atualizar",this::history);
+            p.configured(4,"refresh",this::history);
             int slot=9;
             for(var value:data.getAsJsonArray("purchases")) {
                 var row=value.getAsJsonObject();
@@ -205,10 +205,10 @@ final class VipCommerce {
             }
             if (ready) {
                 p.add(2,Items.EMERALD,"Ativar VIP",()->activate(id,info));
-                p.add(3,Items.CLOCK,"Ativar depois",this::list);
+                p.configured(3,"later",this::list);
             }
-            p.add(4,Items.COMPASS,"Verificar pagamento",()->order(id,display));
-            p.add(5,Items.BOOK,"Minhas compras",this::list);
+            p.configured(4,"check_payment",()->order(id,display));
+            p.configured(5,"history",this::list);
             if(!pix) {
                 int slot=9;
                 for(var e:info.getAsJsonArray("events")) {
@@ -236,7 +236,7 @@ final class VipCommerce {
                 else s.load(()->s.kits("VIP ativado!"));
             },s.player.getServer());
         }));
-        p.add(2,Items.BARRIER,"Cancelar",this::list);
+        p.configured(2,"cancel",this::list);
         p.open();
     }
 }

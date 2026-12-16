@@ -35,15 +35,29 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
     VipPage(VipCentral session, String page, String title, Runnable previous, boolean confidential) {
         this.session = session;
         this.page = page;
-        this.title = title;
+        this.title = session.menus.caption(page, title);
+        String layout = session.menus.layout(page);
+        metadata.putString("vip_layout", layout);
+        if (confidential) {
+            // The store seals this binding together with the cards, buttons and payment data.
+            String source = "easyvip:" + page + "\n" + this.title + "\n" + layout;
+            view.addProperty("layout_sha256", com.google.common.hash.Hashing.sha256()
+                    .hashString(source, java.nio.charset.StandardCharsets.UTF_8).toString());
+        }
         this.confidential = confidential;
         this.actions = new CentralActions<>(session.player, confidential);
         view.addProperty("action",action);
         view.add("cards", cards);
         if (previous != null) {
             back = 53;
-            add(back, Items.ARROW, "Voltar", previous);
+            add(back, Items.ARROW, session.menus.label("back"), previous);
         }
+    }
+
+    void configured(int slot, String key, Runnable run) {
+        var card = session.menus.card(key);
+        add(slot, BuiltInRegistries.ITEM.get(ResourceLocation.parse(card.icon())), card.name(), run,
+                card.lines().toArray(String[]::new));
     }
 
     void add(int slot, Item icon, String name, Runnable run, String... lore) {
@@ -90,13 +104,16 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
     }
     void paginate(int number, Runnable prev, Runnable next) {
         pagination = true;
-        add(47,Items.ARROW,"Anterior",prev);
+        add(47,Items.ARROW,session.menus.label("previous"),prev);
         add(49,Items.PAPER,"Página "+number,null);
-        add(51,Items.ARROW,"Próximo",next);
+        add(51,Items.ARROW,session.menus.label("next"),next);
     }
 
     void open() {
         if (confidential) {
+            // Seal the navigation targets too. Back/Esc and pagination must never select another card.
+            view.addProperty("back", back);
+            view.addProperty("pagination", pagination);
             session.work(() -> session.shop.protect(session.challenge,view), ticket -> {
                 metadata.putString("vip_ticket",ticket);
                 show();
@@ -118,7 +135,7 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
         metadata.putLong("server_time",System.currentTimeMillis());
         metadata.putLong("highlighted",highlights);
         metadata.putLong("vip_items",previews);
-        metadata.putLong("primary",primary);
+        if (!confidential) metadata.putLong("primary",primary);
         return metadata;
     }
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player owner) {
