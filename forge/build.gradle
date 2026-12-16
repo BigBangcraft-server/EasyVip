@@ -31,7 +31,7 @@ dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     implementation project(':common')
     bundled('com.mysql:mysql-connector-j:8.0.33') { transitive = false }
-    bundled('com.zaxxer:HikariCP:5.1.0') { transitive = false }
+    bundled('com.zaxxer:HikariCP:7.1.0') { transitive = false }
 }
 
 def metadata = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license, forge_version: forge_version]
