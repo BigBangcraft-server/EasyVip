@@ -61,7 +61,13 @@ public final class ShopService {
     }
     private static int failures;
     private static Runnable discovery = () -> {};
-    private static boolean privateCommandLogging;
+    static volatile boolean privateCommandLogging;
+    private static final Set<UUID> PRIVATE_CLIENTS = ConcurrentHashMap.newKeySet();
+
+    public static void privateDisplay(UUID player, boolean available) {
+        if (available) PRIVATE_CLIENTS.add(player);
+        else PRIVATE_CLIENTS.remove(player);
+    }
     private static volatile java.util.concurrent.atomic.AtomicInteger QUEUED = new java.util.concurrent.atomic.AtomicInteger();
     private static final Map<UUID, Long> COMMAND_TIMES = new ConcurrentHashMap<>();
 
@@ -517,7 +523,8 @@ public final class ShopService {
     private static void handleCheckout(Audience player, String localId, JsonObject purchase, UUID intent) throws Exception {
         if (!player.uuid().toString().equals(text(purchase, "minecraft_uuid"))) throw new IllegalStateException("purchase_identity_mismatch");
         if (!flag(purchase, "renewing")) ShopLedger.update(localId, purchase);
-        notifyChange(player, purchase);
+        if (PRIVATE_CLIENTS.contains(player.uuid())) show(player, purchase); // Explicit legacy checkout.
+        else notifyChange(player, purchase);
         if (intent == null || !intent.equals(MAP_REQUESTS.get(player.uuid()))) return;
         if (flag(purchase, "renewing")) awaitPix(player, localId, intent);
         else if (flag(purchase, "pix_ready")) openMap(player, text(purchase, "attempt_id"), intent);
@@ -649,7 +656,7 @@ public final class ShopService {
         body.addProperty("minecraft_username", player.name()); body.addProperty("auth_method", player.authMethod()); return body;
     }
 
-    private static JsonObject request(String operation, JsonObject body) throws Exception {
+    static JsonObject request(String operation, JsonObject body) throws Exception {
         body.addProperty("server_id", EasyVipConfig.fulfillment.serverId); body.addProperty("protocol_version", 1);
         JsonArray skus = new JsonArray();
         for (var entry : EasyVipConfig.fulfillment.products.entrySet()) if (entry.getKey().matches("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}") && validProduct(entry.getValue())) skus.add(entry.getKey());
@@ -675,7 +682,10 @@ public final class ShopService {
         String state = text(purchase, "attempt_id") + ":" + text(purchase, "channel") + ":" +
                 text(purchase, "status") + ":" + text(purchase, "preference_state") + ":" +
                 ready(purchase) + ":" + flag(purchase, "email_sent");
-        if (!state.equals(NOTIFICATIONS.put(text(purchase, "order_id"), state))) show(player, purchase);
+        if (state.equals(NOTIFICATIONS.put(text(purchase, "order_id"), state))) return;
+        if (PRIVATE_CLIENTS.contains(player.uuid()))
+            player.send("Uma compra foi atualizada. Abra VIPs → Minhas compras.", "run", "/easyvip central");
+        else show(player, purchase);
     }
 
     private static void poll() {

@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "alias": true,
+  "server": "bigmoncraft",
+  "plans": [
+    {"sku":"bmc_vip_mare_v1_30d","tier":"bmc_vip_mare_v1","icon":"minecraft:heart_of_the_sea","color":"43D9D0","daily":"mare_diario","weekly":"mare"},
+    {"sku":"bmc_vip_farol_v1_30d","tier":"bmc_vip_farol_v1","icon":"minecraft:lantern","color":"F3B95F","daily":"farol_diario","weekly":"farol"},
+    {"sku":"bmc_vip_aurora_v1_30d","tier":"bmc_vip_aurora_v1","icon":"minecraft:amethyst_shard","color":"C59AFF","daily":"aurora_diario","weekly":"aurora"}
+  ]
+}

@@ -273,6 +273,15 @@ public final class SqlDatabaseManager {
     // ─── VIPs ────────────────────────────────────────────────
 
     public static PlayerVipRegistry getPlayerVips(UUID uuid) {
+        try { return readPlayerVips(uuid); }
+        catch (SQLException e) {
+            System.err.println("[EasyVip-SQL] Error reading VIPs for " + uuid + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Distinguish a missing player from an unavailable database in the Central. */
+    public static PlayerVipRegistry readPlayerVips(UUID uuid) throws SQLException {
         LOCK.readLock().lock();
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(
@@ -294,8 +303,6 @@ public final class SqlDatabaseManager {
                     return registry;
                 }
             }
-        } catch (SQLException e) {
-            System.err.println("[EasyVip-SQL] Error reading VIPs for " + uuid + ": " + e.getMessage());
         } finally {
             LOCK.readLock().unlock();
         }
