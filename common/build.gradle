@@ -24,7 +24,7 @@ configurations {
 dependencies {
     compileOnly "curse.maven:ftb-ranks-314905:6431744"
     compileOnly "curse.maven:ftb-library-404465:7746959"
-    compileOnly "net.luckperms:api:5.4"
+    compileOnly "net.luckperms:api:5.5"
 
     compileOnly 'com.mysql:mysql-connector-j:8.0.33'
     compileOnly 'com.zaxxer:HikariCP:5.1.0'
