@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "tab": {
+    "label": "VIPs",
+    "icon": "minecraft:amethyst_shard",
+    "index": 2
+  },
+  "title": "Central do Treinador / VIPs",
+  "icon": "minecraft:amethyst_shard",
+  "theme": "classic",
+  "accent": "#F3C979",
+  "labels": {
+    "back": "Voltar",
+    "central": "Central",
+    "close": "Fechar",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "zoom": "Ampliar QR",
+    "email": "E-mail para a confirmação"
+  },
+  "cards": {
+    "welcome": {
+      "name": "Conheça os VIPs",
+      "icon": "minecraft:nether_star",
+      "lines": [
+        "Explore os dois kits de cada plano antes de comprar."
+      ]
+    },
+    "kits": {
+      "name": "Meus kits",
+      "icon": "minecraft:chest",
+      "lines": []
+    },
+    "history": {
+      "name": "Minhas compras",
+      "icon": "minecraft:book",
+      "lines": []
+    },
+    "compare": {
+      "name": "Comparar",
+      "icon": "minecraft:compass",
+      "lines": []
+    },
+    "help": {
+      "name": "Como ativar",
+      "icon": "minecraft:knowledge_book",
+      "lines": []
+    },
+    "refresh": {
+      "name": "Atualizar",
+      "icon": "minecraft:clock",
+      "lines": []
+    },
+    "check_kits": {
+      "name": "Verificar novamente",
+      "icon": "minecraft:compass",
+      "lines": []
+    },
+    "purchases_help": {
+      "name": "Compra no jogo ou no site",
+      "icon": "minecraft:book",
+      "lines": [
+        "Abra Minhas compras, selecione o pedido entregue e confirme Ativar VIP.",
+        "Seu prazo começa na ativação. Renovar estende o mesmo plano."
+      ]
+    },
+    "link": {
+      "name": "Vincular ao site",
+      "icon": "minecraft:name_tag",
+      "lines": [
+        "Use o código pessoal em Perfis Minecraft antes de comprar no site."
+      ]
+    },
+    "overlap": {
+      "name": "Planos simultâneos",
+      "icon": "minecraft:clock",
+      "lines": [
+        "Os prazos correm juntos. Cada plano válido libera seus dois kits.",
+        "Sem bônus de combate ou de terrenos. A compra não libera a entrada."
+      ]
+    },
+    "cancel": {
+      "name": "Cancelar",
+      "icon": "minecraft:barrier",
+      "lines": []
+    },
+    "check_payment": {
+      "name": "Verificar pagamento",
+      "icon": "minecraft:compass",
+      "lines": []
+    },
+    "later": {
+      "name": "Ativar depois",
+      "icon": "minecraft:clock",
+      "lines": []
+    }
+  },
+  "pages": {
+    "home": {
+      "caption": "VIPs",
+      "groups": [
+        {
+          "slots": [0],
+          "columns": 1,
+          "lines": 4,
+          "highlight": true
+        },
+        {
+          "slots": [1,2,3,4],
+          "columns": 4
+        },
+        {
+          "heading": "Planos da temporada",
+          "slots": [9,10,11],
+          "columns": 3,
+          "lines": 6
+        },
+        {
+          "slots": [20,21],
+          "columns": 1,
+          "lines": 3
+        }
+      ]
+    },
+    "compare": {
+      "caption": "Comparar planos",
+      "groups": [
+        {
+          "heading": "Preço, duração e homes",
+          "slots": [0,1,2],
+          "columns": 3,
+          "lines": 5
+        },
+        {
+          "heading": "Diário",
+          "slots": [9,10,11],
+          "columns": 3
+        },
+        {
+          "heading": "Semanal",
+          "slots": [18,19,20],
+          "columns": 3
+        }
+      ]
+    },
+    "plan": {
+      "groups": [
+        {
+          "slots": [0],
+          "columns": 1,
+          "highlight": true,
+          "lines": 4
+        },
+        {
+          "slots": [1],
+          "columns": 1
+        },
+        {
+          "slots": [9,10,11,12,13,14,15,16,17],
+          "columns": 4
+        },
+        {
+          "slots": [2],
+          "columns": 1
+        },
+        {
+          "slots": [18,19,20,21,22,23,24,25,26],
+          "columns": 4
+        },
+        {
+          "slots": [27,28]
+        }
+      ]
+    },
+    "preview": {
+      "groups": [
+        {
+          "slots": [0],
+          "columns": 1
+        }
+      ],
+      "columns": 2
+    },
+    "kits": {
+      "caption": "Meus kits",
+      "groups": [
+        {
+          "slots": [0,1],
+          "columns": 1,
+          "highlight": true
+        },
+        {
+          "slots": [9],
+          "columns": 1,
+          "highlight": true
+        },
+        {
+          "slots": [10,11,12,13],
+          "columns": 2
+        },
+        {
+          "slots": [18],
+          "columns": 1,
+          "highlight": true
+        },
+        {
+          "slots": [19,20,21,22],
+          "columns": 2
+        },
+        {
+          "slots": [27],
+          "columns": 1,
+          "highlight": true
+        },
+        {
+          "slots": [28,29,30,31],
+          "columns": 2
+        }
+      ]
+    },
+    "claim": {
+      "caption": "Confirmar retirada",
+      "groups": [
+        {
+          "slots": [0],
+          "columns": 1
+        },
+        {
+          "slots": [1,2]
+        }
+      ],
+      "columns": 2
+    },
+    "link": {
+      "caption": "Vincular ao site",
+      "columns": 1,
+      "lines": 5
+    },
+    "help": {
+      "caption": "Como ativar",
+      "columns": 1,
+      "lines": 6
+    },
+    "notice": {
+      "caption": "Central VIP",
+      "columns": 1,
+      "lines": 4
+    },
+    "contact": {
+      "caption": "Dados da compra",
+      "columns": 1,
+      "lines": 4
+    },
+    "review": {
+      "caption": "Revisar compra",
+      "columns": 1,
+      "lines": 6,
+      "groups": [
+        {
+          "slots": [0],
+          "lines": 6,
+          "columns": 1
+        },
+        {
+          "slots": [9,10,11,12],
+          "columns": 2
+        },
+        {
+          "slots": [20,21],
+          "columns": 2,
+          "highlight": true
+        }
+      ]
+    },
+    "history": {
+      "caption": "Minhas compras",
+      "groups": [
+        {
+          "slots": [0,1,2,3,4],
+          "columns": 3
+        }
+      ],
+      "columns": 1,
+      "lines": 5
+    },
+    "order": {
+      "caption": "Detalhes do pedido",
+      "groups": [
+        {
+          "slots": [0],
+          "columns": 1,
+          "highlight": true,
+          "lines": 5
+        },
+        {
+          "slots": [1,2,3,4,5]
+        },
+        {
+          "heading": "Histórico",
+          "slots": [9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]
+        }
+      ]
+    },
+    "activation": {
+      "caption": "Confirmar ativação",
+      "columns": 1,
+      "lines": 5
+    },
+    "pix": {
+      "caption": "Pagamento Pix",
+      "columns": 1,
+      "lines": 4
+    },
+    "loading": {
+      "caption": "Consultando seus VIPs…"
+    }
+  }
+}

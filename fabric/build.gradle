@@ -40,4 +40,6 @@ sourceSets.main.resources.srcDir generateFabricModMetadata
 tasks.named('jar', Jar) {
     from project(':common').sourceSets.main.output
 }
-tasks.named('processResources') { from(rootProject.file('docs/vip-central.json')) }
+tasks.named('processResources') {
+    from(rootProject.file('docs')) { include 'vip-central.json', 'vip-menus.json' }
+}
