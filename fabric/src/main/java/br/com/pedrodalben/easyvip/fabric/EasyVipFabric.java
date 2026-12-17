@@ -27,11 +27,14 @@ public final class EasyVipFabric implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 10 != 0) return;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                if (p.containerMenu instanceof VipPage.Panel panel && !panel.page.actions.consumed() &&
-                        panel.page.refresh != null && panel.page.refreshAt <= System.currentTimeMillis() && panel.stillValid(p)) {
-                    panel.page.refreshAt = Long.MAX_VALUE;
-                    try { panel.page.refresh.run(); }
-                    catch (RuntimeException | LinkageError ignored) { p.closeContainer(); }
+                var panel = p.containerMenu instanceof VipPage.Panel nativePanel ? nativePanel : null;
+                var page = panel == null ? PhoneBridge.page(p) : panel.page;
+                if (page != null && !page.actions.consumed() && page.refresh != null
+                        && page.refreshAt <= System.currentTimeMillis()
+                        && (panel == null ? page.session.valid() && !page.actions.expired() : panel.stillValid(p))) {
+                    page.refreshAt = Long.MAX_VALUE;
+                    try { page.refresh.run(); }
+                    catch (RuntimeException | LinkageError ignored) { PhoneBridge.dismiss(p); p.closeContainer(); }
                 }
             }
         });

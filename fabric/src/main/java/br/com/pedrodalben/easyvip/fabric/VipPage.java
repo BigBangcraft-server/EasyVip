@@ -31,6 +31,7 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
     Runnable refresh;
     int back = -1;
     boolean pagination;
+    boolean timed;
 
     VipPage(VipCentral session, String page, String title, Runnable previous, boolean confidential) {
         this.session = session;
@@ -99,7 +100,7 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
     void decorate(int slot,int color,long deadline) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("bma_accent", color);
-        if (deadline > 0) tag.putLong("bma_deadline_ms",deadline);
+        if (deadline > 0) { tag.putLong("bma_deadline_ms",deadline); timed = true; }
         items.getItem(slot).set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
     }
     void paginate(int number, Runnable prev, Runnable next) {
@@ -122,7 +123,20 @@ final class VipPage implements ExtendedScreenHandlerFactory<CompoundTag> {
     }
 
     private void show() {
-        if (session.valid()) session.player.openMenu(this);
+        if (!session.valid()) return;
+        if (PhoneBridge.open(this)) return;
+        PhoneBridge.forget(session.player);
+        session.player.openMenu(this);
+    }
+
+    void acceptPhone(String token) {
+        if (!session.valid()) return;
+        Runnable task = actions.take(session.player, token);
+        if (task == null) return;
+        try { task.run(); }
+        catch (RuntimeException | LinkageError error) {
+            session.error("Ação indisponível. Confira o estado antes de repetir.");
+        }
     }
 
     @Override public Component getDisplayName() { return Component.literal(title); }

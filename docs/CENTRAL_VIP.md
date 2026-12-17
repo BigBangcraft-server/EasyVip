@@ -2,7 +2,9 @@
 
 ## Para o jogador
 
-Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e entre em **VIPs**. Também é possível usar `/easyvip central` ou `/vips` se o alias estiver livre. Voltar e Esc retornam uma etapa. Central volta ao menu do treinador. Fechar sai da tela.
+Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e entre em **VIPs**. Também é possível usar `/easyvip central` ou `/vips` se o alias estiver livre. No celular, **Voltar** retorna uma etapa e Esc fecha a tela. Na apresentação anterior, Voltar e Esc retornam uma etapa; Central volta ao menu do treinador e Fechar sai da tela.
+
+As páginas públicas usam cartões do celular. Pagamento, contato e pedidos abrem o painel compacto com ticket cifrado. As prévias de itens e os temporizadores usam o painel sincronizado em paisagem. Sem a integração, os comandos tradicionais continuam disponíveis.
 
 - **Comparar** mostra o preço, o prazo e o limite total de homes. Abra um plano e escolha o diário ou semanal para conferir os itens, quantidades e descrições. Ver os itens é gratuito.
 - **Meus kits** reúne os planos válidos. Maré e Aurora juntos liberam Brisa, Enseada, Crepúsculo e Observatório. Com os três planos, são seis kits. Vale o maior limite de homes. Cada retirada inicia o próprio prazo, de 24 ou 168 horas. Guarde os itens se faltar espaço e use **Verificar novamente**.
@@ -13,7 +15,7 @@ Abra a Central do Treinador com a tecla configurada no modpack (B por padrão) e
 
 ## Instalação e contrato
 
-Use Fabric 1.21.1, Java 21 e a mesma versão do Addons (0.6.1 ou 0.6.2) com `service_v1`, `vip_tab_v1` e `vip_action_v3` dos dois lados. EasyVip 1.6.0 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
+Use Fabric 1.21.1, Java 21 e a mesma versão do Addons (0.8.0 com suporte ao tema trainer) com `service_v1`, `vip_tab_v1` e `vip_action_v3` dos dois lados. EasyVip 1.6.1 e BigBangEssentials 1.0.2.6+build.1567 ficam exclusivamente no servidor. Preserve EasyLogin, SQL, LuckPerms, o filtro de comandos sensíveis e o fulfillment assinado. Em `webstore.toml`, confira `fulfillment.server_id = "bigmoncraft"`, URL HTTPS da loja, canais de pagamento e os SKUs pessoais de uso único com `auto_activate = false`. Mantenha os termos publicados e as ofertas habilitadas no painel.
 
 O primeiro início nesse servidor instala [vip-central.json](vip-central.json) em `config/easyvip`, se ausente. Edite somente o arquivo externo e reinicie para aplicar. `enabled` controla a Central e `alias` controla a tentativa de registrar `/vips`. O menu principal usa `/easyvip central`. Sem a ponte, usar o catálogo e os comandos tradicionais. Clientes com interface antiga devem ser atualizados junto com o servidor.
 
@@ -24,7 +26,7 @@ O primeiro início nesse servidor instala [vip-central.json](vip-central.json) e
 
 ## Editar a Central sem atualizar o modpack
 
-Instale a mesma versão do Addons uma vez no cliente e no servidor com EasyVip 1.6.0 no servidor. O EasyVip instala [vip-menus.json](vip-menus.json) em `config/easyvip/` se ainda não existir. O Addons ignora cópias antigas de `menus/services/easyvip.json` sem apagá-las. A mudança é restrita à aba e às 16 telas da Central VIP. Os outros serviços e as personalizações do treinador seguem independentes. O atalho anterior e os comandos legados continuam disponíveis quando a Central avançada estiver indisponível.
+Instale a mesma versão do Addons uma vez no cliente e no servidor com EasyVip 1.6.1 no servidor. O EasyVip instala [vip-menus.json](vip-menus.json) em `config/easyvip/` se ainda não existir. O Addons ignora cópias antigas de `menus/services/easyvip.json` sem apagá-las. A mudança é restrita à aba e às 16 telas da Central VIP. Os outros serviços e as personalizações do treinador seguem independentes. O atalho anterior e os comandos legados continuam disponíveis quando a Central avançada estiver indisponível.
 
 1. Faça uma cópia do arquivo externo e edite somente `config/easyvip/vip-menus.json` no servidor. Salve em UTF-8. Mantenha o modelo anterior para reversão.
 2. Use `/easyvip menus validate` para validar sem aplicar. No console, omita a barra. Dentro do jogo é necessário estar autenticado e ter acesso a `easyvip.use` e `easyvip.admin`.
@@ -34,7 +36,7 @@ Instale a mesma versão do Addons uma vez no cliente e no servidor com EasyVip 1
 | Campo | O que editar |
 |---|---|
 | `tab` | Nome, ícone e posição da aba. O primeiro índice é 0. Uma aba personalizada com ID `vips` é preservada. |
-| `title`, `icon`, `theme`, `accent` | Caminho do cabeçalho, item registrado, tema `classic` ou `christmas` e cor `#RRGGBB`. A página pode sobrescrever os três últimos. |
+| `title`, `icon`, `theme`, `accent` | Caminho do cabeçalho, item registrado, tema `trainer`, `classic` ou `christmas` e cor `#RRGGBB`. A página pode sobrescrever os três últimos. |
 | `labels` | Voltar, Central, Fechar, Anterior, Próximo, ampliar QR e dica do campo de e-mail. Use textos curtos. |
 | `cards` | Nome, ícone e até três linhas dos atalhos e textos de ajuda listados no modelo. A ação de cada cartão é fixa no servidor. |
 | `pages` | Título em `caption`, exceto nos detalhes de plano e prévia, que exibem o nome real. `groups` define seções em ordem, com `heading`, `slots`, `columns` de 1 a 4, `lines` de 0 a 6 e `highlight`. A página define colunas e linhas padrão para cartões avulsos. |

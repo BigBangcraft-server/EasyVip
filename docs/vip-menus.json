@@ -7,8 +7,8 @@
   },
   "title": "Central do Treinador / VIPs",
   "icon": "minecraft:amethyst_shard",
-  "theme": "classic",
-  "accent": "#F3C979",
+  "theme": "trainer",
+  "accent": "#28DDF4",
   "labels": {
     "back": "Voltar",
     "central": "Central",

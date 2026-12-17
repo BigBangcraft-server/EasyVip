@@ -159,7 +159,7 @@ public final class CentralMenus {
     }
     private static void style(JsonObject value, Predicate<String> exists) {
         icon(value, exists);
-        check(Set.of("classic", "christmas").contains(text(value, "theme", 9)), "theme");
+        check(Set.of("classic", "christmas", "trainer").contains(text(value, "theme", 9)), "theme");
         check(text(value, "accent", 7).matches("#[a-fA-F0-9]{6}"), "accent");
     }
     private static String icon(JsonObject object, Predicate<String> exists) {

@@ -102,12 +102,13 @@ final class VipCentral {
 
     static void stop() {
         if (pool != null) pool.shutdownNow();
+        PhoneBridge.clear();
         clients.keySet().forEach(connection -> ShopService.privateDisplay(connection.getPlayer().getUUID(),false));
         current = null; sendTab = null;
         clients.clear(); lastOpen.clear(); plans = List.of(); cached = null; loading = null; alias=false;
     }
 
-    static void quit(ServerPlayer p) { clients.remove(p.connection); lastOpen.remove(p.connection); ShopService.privateDisplay(p.getUUID(),false); }
+    static void quit(ServerPlayer p) { PhoneBridge.forget(p); clients.remove(p.connection); lastOpen.remove(p.connection); ShopService.privateDisplay(p.getUUID(),false); }
 
     static void message(ServerPlayer p,String input) {
         if (plans.isEmpty() || input == null || input.length() > 2048 || p.hasDisconnected()
@@ -153,6 +154,12 @@ final class VipCentral {
             return 0;
         }
         if (apply) {
+            for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                if (PhoneBridge.page(online) != null) {
+                    PhoneBridge.dismiss(online);
+                    online.sendSystemMessage(Component.literal("Central VIP atualizada. Reabra o menu. Confira pedidos em Minhas compras."));
+                }
+            }
             current = next;
             for (ServerPlayer online : server.getPlayerList().getPlayers()) {
                 if (online.containerMenu instanceof VipPage.Panel) {
@@ -229,19 +236,20 @@ final class VipCentral {
         loading.thenAcceptAsync(data -> {
             if (data==null || !valid()) return;
             catalog=data;
-            if (player.containerMenu instanceof VipPage.Panel panel && panel.page.session==this
-                    && panel.page.page.equals("home") && !panel.page.actions.consumed()) home();
+            VipPage shown = player.containerMenu instanceof VipPage.Panel panel ? panel.page : PhoneBridge.page(player);
+            if (shown != null && shown.session == this && shown.page.equals("home") && !shown.actions.consumed()) home();
         },server);
     }
 
     <T> void work(Callable<T> task,Consumer<T> success) {
         int op=++operation;
         var origin=player.containerMenu;
+        String phoneOrigin=PhoneBridge.current(player);
         try {
             CompletableFuture.supplyAsync(() -> {
                 try { return task.call(); } catch (Exception e) { throw new CompletionException(e); }
             },pool).orTimeout(25,TimeUnit.SECONDS).whenCompleteAsync((data,err) -> {
-                if (op!=operation || player.containerMenu!=origin || !valid()) return;
+                if (op!=operation || player.containerMenu!=origin || !PhoneBridge.same(player,phoneOrigin) || !valid()) return;
                 if (err==null) {
                     try { success.accept(data); return; }
                     catch (RuntimeException | LinkageError failure) { /* fail closed */ }
