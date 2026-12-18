@@ -308,13 +308,46 @@ final class VipCentral {
             default -> "";
         };
     }
-    static String utilityBenefit(CentralPlan plan) {
+    static List<String> utilityBenefits(CentralPlan plan) {
         return switch (plan.tier()) {
-            case "bmc_vip_mare_v1" -> "Bancada portátil";
-            case "bmc_vip_farol_v1" -> "Bancada e bigorna portáteis";
-            case "bmc_vip_aurora_v1" -> "Bancada, bigorna e voo";
-            default -> "";
+            case "bmc_vip_mare_v1" -> List.of("/craft · /nv · /hat",
+                    "/feed · /pokeheal · /back: 30 min", "Mercado Pokémon: +2 anúncios");
+            case "bmc_vip_farol_v1" -> List.of("/craft · /nv · /hat",
+                    "/feed · /pokeheal · /back: 15 min", "Baú próprio · bigorna · cortador",
+                    "/pc Pokémon: 10 min", "2 reparos/dia · mercado: +5 anúncios");
+            case "bmc_vip_aurora_v1" -> List.of("/craft · /nv · /hat",
+                    "/feed · /pokeheal · /back: 5 min", "Baú próprio · bigorna · cortador",
+                    "/pc Pokémon: 2 min", "5 reparos/dia · mercado: +10 anúncios",
+                    "/fly · ferraria · rebolo · tear · cartografia");
+            default -> List.of();
         };
+    }
+    static String[] benefitLines(CentralPlan plan,String... extra) {
+        var lines = new ArrayList<String>();
+        lines.add(territoryBenefit(plan));
+        lines.addAll(utilityBenefits(plan));
+        lines.addAll(List.of(extra));
+        return lines.toArray(String[]::new);
+    }
+    static String[] usageLines(ServerPlayer player) {
+        try {
+            Object raw = Class.forName("com.pedrodalben.bigbangessentials.vip.VipRuntime")
+                    .getMethod("status",ServerPlayer.class).invoke(null,player);
+            if (!(raw instanceof Map<?,?> values) || values.isEmpty()) return new String[]{"Estado indisponível."};
+            var lines = new ArrayList<String>();
+            for (var entry : new String[][] {{"feed","/feed"},{"pokeheal","/pokeheal"},{"back","/back"},{"pokemon_pc","/pc"}}) {
+                if (!(values.get(entry[0]) instanceof Number number)) continue;
+                long seconds = (number.longValue()+999)/1000;
+                lines.add(entry[1]+": "+(seconds<=0?"pronto":seconds/60+" min "+seconds%60+" s"));
+            }
+            if (values.get("repairs_limit") instanceof Number limit && limit.longValue()>0
+                    && values.get("repairs_remaining") instanceof Number remaining)
+                lines.add("Reparos restantes: "+remaining.longValue()+"/"+limit.longValue());
+            lines.add("Clique para atualizar.");
+            return lines.toArray(String[]::new);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            return new String[]{"Estado indisponível no momento."};
+        }
     }
     boolean consistent(CentralPlan plan,JsonObject offer) {
         String activation = VipKits.activation(plan);
@@ -364,7 +397,7 @@ final class VipCentral {
         var page=page("compare","Comparar planos",this::home);
         int i=0;
         for (var plan:plans) {
-            page.add(i,icon(plan),plan.name(),()->plan(plan,this::compare),benefits(plan.offer(catalog)),territoryBenefit(plan),utilityBenefit(plan),"["+plan.name()+"] no chat");
+            page.add(i,icon(plan),plan.name(),()->plan(plan,this::compare),benefitLines(plan,benefits(plan.offer(catalog)),"["+plan.name()+"] no chat"));
             page.decorate(i,plan.color(),0);
             for (int k=0;k<2;k++) {
                 String id=plan.kits().get(k);
@@ -394,10 +427,16 @@ final class VipCentral {
         String activation = VipKits.activation(plan);
         if (!activation.isBlank()) {
             p.add(3,Items.ENDER_CHEST,"Ativação · 30 dias",()->preview(plan,activation,0,here),
-                    "Esvazie o inventário. Excedente cai no chão!",
-                    territoryBenefit(plan), utilityBenefit(plan),
-                    "Diário · use o ticket na mão principal no Farol");
+                    benefitLines(plan,"Esvazie o inventário. Excedente cai no chão!",
+                            "Diário · use o ticket na mão principal no Farol"));
         }
+        p.add(4,Items.PAPER,"Regras das vantagens",null,
+                "Atividades especiais podem bloquear comandos.",
+                "Tempos: vale o melhor VIP ativo.",
+                "Reparos e anúncios não são somados.",
+                "Chunks e carregamentos são somados.",
+                "Renovar não reinicia os tempos de espera.");
+        if (!owned().isEmpty()) p.add(5,Items.CLOCK,"Seus tempos de uso",here,usageLines(player));
         int i=0;
         for (String id:plan.kits()) {
             VipKits.Kit kit=VipKits.get(player,id);
