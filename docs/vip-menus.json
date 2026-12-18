@@ -76,7 +76,7 @@
       "icon": "minecraft:clock",
       "lines": [
         "Os prazos correm juntos. Cada plano válido libera seus dois kits periódicos.",
-        "Sem bônus de combate ou de terrenos. A compra não libera a entrada."
+        "Os bônus de chunks e carregamentos somam. A compra não libera a entrada."
       ]
     },
     "cancel": {

@@ -300,6 +300,22 @@ final class VipCentral {
         return offer==null?"Loja indisponível":money(offer,"price_cents")+" / "+text(offer,"duration_days")+" dias · "+
             text(offer.getAsJsonObject("benefits"),"homes")+" homes";
     }
+    static String territoryBenefit(CentralPlan plan) {
+        return switch (plan.tier()) {
+            case "bmc_vip_mare_v1" -> "+20 chunks · 3 carregados online";
+            case "bmc_vip_farol_v1" -> "+40 chunks · 10 carregados online";
+            case "bmc_vip_aurora_v1" -> "+100 chunks · 20 carregados online";
+            default -> "";
+        };
+    }
+    static String utilityBenefit(CentralPlan plan) {
+        return switch (plan.tier()) {
+            case "bmc_vip_mare_v1" -> "Bancada portátil";
+            case "bmc_vip_farol_v1" -> "Bancada e bigorna portáteis";
+            case "bmc_vip_aurora_v1" -> "Bancada, bigorna e voo";
+            default -> "";
+        };
+    }
     boolean consistent(CentralPlan plan,JsonObject offer) {
         String activation = VipKits.activation(plan);
         return offer!=null && (activation.isBlank() || VipKits.get(player,activation).matches(offer))
@@ -330,7 +346,7 @@ final class VipCentral {
                     "["+plan.name()+"] no chat",owns(plan)?"Vence em "+date(expires.get(plan.tier())):"Diário + semanal");
             page.decorate(i++,plan.color(),0);
         }
-        page.add(20,Items.OAK_SIGN,"VIP não libera a whitelist",null,"Planos diferentes acumulam kits. Vale o maior limite de homes.");
+        page.add(20,Items.OAK_SIGN,"VIP não libera a whitelist",null,"VIPs ativos somam chunks e carregamentos. Vale o maior limite de homes.");
         page.configured(21,"refresh",this::reopen);
         page.refreshAt=active.stream().mapToLong(p->expires.get(p.tier())).filter(t->t>0).min().orElse(Long.MAX_VALUE);
         page.refresh=()->load(this::home);
@@ -348,7 +364,7 @@ final class VipCentral {
         var page=page("compare","Comparar planos",this::home);
         int i=0;
         for (var plan:plans) {
-            page.add(i,icon(plan),plan.name(),()->plan(plan,this::compare),benefits(plan.offer(catalog)),"["+plan.name()+"] no chat");
+            page.add(i,icon(plan),plan.name(),()->plan(plan,this::compare),benefits(plan.offer(catalog)),territoryBenefit(plan),utilityBenefit(plan),"["+plan.name()+"] no chat");
             page.decorate(i,plan.color(),0);
             for (int k=0;k<2;k++) {
                 String id=plan.kits().get(k);
@@ -379,7 +395,7 @@ final class VipCentral {
         if (!activation.isBlank()) {
             p.add(3,Items.ENDER_CHEST,"Ativação · 30 dias",()->preview(plan,activation,0,here),
                     "Esvazie o inventário. Excedente cai no chão!",
-                    "FTB Chunks · 32 base, 64 por equipe, 0 forçados",
+                    territoryBenefit(plan), utilityBenefit(plan),
                     "Diário · use o ticket na mão principal no Farol");
         }
         int i=0;
