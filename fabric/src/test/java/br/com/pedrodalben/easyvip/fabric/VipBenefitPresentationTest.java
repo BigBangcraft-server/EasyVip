@@ -28,6 +28,7 @@ class VipBenefitPresentationTest {
         assertTrue(parts.size() > 1);
         assertTrue(parts.stream().allMatch(part -> part.length() <= 110));
         assertEquals(String.join(" • ", lines), String.join(" • ", parts));
+        assertEquals("primeira •  • última", String.join(" • ", PhoneBridge.splitDescription(List.of("primeira", "", "última"))));
         assertThrows(IllegalArgumentException.class, () -> PhoneBridge.splitDescription(List.of("x".repeat(241))));
     }
 }

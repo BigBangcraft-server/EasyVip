@@ -26,18 +26,18 @@ final class PhoneBridge {
     /** Short cards use the phone's existing Previous/Next navigation without clipping lore. */
     static List<String> splitDescription(List<String> lines) {
         var result = new ArrayList<String>();
-        var current = new StringBuilder();
+        String current = null;
         for (String line : lines) {
             if (line.length() > 240) throw new IllegalArgumentException("Phone description line is too long");
-            int extra = line.length() + (current.isEmpty() ? 0 : 3);
-            if (!current.isEmpty() && current.length() + extra > 110) {
-                result.add(current.toString());
-                current.setLength(0);
+            String next = current == null ? line : current + " • " + line;
+            if (current != null && next.length() > 110) {
+                result.add(current);
+                current = line;
+            } else {
+                current = next;
             }
-            if (!current.isEmpty()) current.append(" • ");
-            current.append(line);
         }
-        if (!current.isEmpty() || result.isEmpty()) result.add(current.toString());
+        result.add(current == null ? "" : current);
         return result;
     }
 
