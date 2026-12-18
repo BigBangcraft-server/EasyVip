@@ -23,6 +23,30 @@ final class PhoneBridge {
     private record Api(Method open, Method current, Method matches, Method dismiss) {}
     private PhoneBridge() {}
 
+    /** Short cards use the phone's existing Previous/Next navigation without clipping lore. */
+    static List<String> splitDescription(List<String> lines) {
+        var result = new ArrayList<String>();
+        var current = new StringBuilder();
+        for (String line : lines) {
+            if (line.length() > 240) throw new IllegalArgumentException("Phone description line is too long");
+            int extra = line.length() + (current.isEmpty() ? 0 : 3);
+            if (!current.isEmpty() && current.length() + extra > 110) {
+                result.add(current.toString());
+                current.setLength(0);
+            }
+            if (!current.isEmpty()) current.append(" • ");
+            current.append(line);
+        }
+        if (!current.isEmpty() || result.isEmpty()) result.add(current.toString());
+        return result;
+    }
+
+    private static String continuationLabel(String label) {
+        int end = Math.min(label.length(), 75);
+        if (end > 0 && Character.isHighSurrogate(label.charAt(end - 1))) end--;
+        return label.substring(0, end) + " · continuação";
+    }
+
     private static Api api() {
         if (!FabricLoader.getInstance().isModLoaded("bigminecraftaddons")) return null;
         try {
@@ -47,10 +71,19 @@ final class PhoneBridge {
             if (stack.isEmpty()) continue;
             String id = "slot_" + slot;
             String label = ((page.highlights & (1L << slot)) == 0 ? "" : "★ ") + stack.getHoverName().getString();
-            String description = String.join(" • ", stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY)
-                    .lines().stream().map(Component::getString).toList());
-            cards.add(Map.of("id", id, "label", label, "description", description,
-                    "icon", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
+            List<String> descriptions;
+            try {
+                descriptions = splitDescription(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY)
+                        .lines().stream().map(Component::getString).toList());
+            } catch (IllegalArgumentException tooLong) {
+                return false;
+            }
+            String icon = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            cards.add(Map.of("id", id, "label", label, "description", descriptions.getFirst(), "icon", icon));
+            for (int part = 1; part < descriptions.size(); part++) {
+                cards.add(Map.of("id", id + "_part_" + part, "label", continuationLabel(label),
+                        "description", descriptions.get(part), "icon", icon));
+            }
             String token = page.metadata.getString("vip_button_" + slot);
             if (!token.isEmpty()) actions.put(id, () -> page.acceptPhone(token));
         }
